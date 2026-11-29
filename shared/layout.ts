@@ -26,6 +26,8 @@ export const Face = z.object({
   pattern: z.string().default("folds"),
   columns: z.number().int().min(1),
   rows: z.number().int().min(1),
+  // How the tiles' glass looks: clear, standard, frosted or dark.
+  glass: z.enum(["clear", "standard", "frosted", "dark"]).default("standard"),
   widgets: z.array(Widget),
 });
 export type Face = z.infer<typeof Face>;

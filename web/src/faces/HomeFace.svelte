@@ -18,6 +18,8 @@
 
   let { face }: { face: Face } = $props();
   let wallpaper = $derived(look());
+  // ?glass=frosted tries another glass for this visit without saving it.
+  let glass = $derived(new URLSearchParams(location.search).get("glass") ?? board.layout?.faces[0]?.glass ?? "standard");
 
   const HOLD_MS = 550;
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
@@ -112,7 +114,7 @@
 
 <div class="host">
   <div
-    class="face wp-{wallpaper.pattern}"
+    class="face wp-{wallpaper.pattern} glass-{glass}"
     class:editing={ui.edit}
     style={tintStyle(wallpaper.tint)}
     role="presentation"

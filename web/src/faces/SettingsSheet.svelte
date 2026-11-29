@@ -24,6 +24,12 @@
     apply();
     void saveBoard();
   }
+  const GLASS = [
+    { id: "clear", name: "Clear" },
+    { id: "standard", name: "Standard" },
+    { id: "frosted", name: "Frosted" },
+    { id: "dark", name: "Dark" },
+  ] as const;
 </script>
 
 <Sheet title="Settings" onclose={() => (ui.sheet = null)}>
@@ -53,6 +59,15 @@
       <div class="segments">
         {#each ROWS as n (n)}
           <button aria-pressed={face.rows === n} onclick={() => change(() => (face!.rows = n))}>{n}</button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="label">Glass</span>
+      <div class="segments">
+        {#each GLASS as option (option.id)}
+          <button aria-pressed={face.glass === option.id} onclick={() => change(() => (face!.glass = option.id))}>{option.name}</button>
         {/each}
       </div>
     </div>
