@@ -21,9 +21,11 @@
   const close = () => (ui.detail = null);
   /** Open this tile's settings: what it shows, its name, size and style, or remove it. */
   function editThis() {
-    ui.detail = null;
+    // Take the id first: it is read from ui.detail, which closing the card clears.
+    const widgetId = id;
     ui.edit = true;
-    ui.sheet = { kind: "widget", id };
+    ui.sheet = { kind: "widget", id: widgetId };
+    ui.detail = null;
   }
 
   // Light
@@ -89,7 +91,7 @@
     {#if kind}<Icon name={kind.icon} size="2rem" />{/if}
     <div class="titles">
       <h2>{title}</h2>
-      <span>{entity ? pretty(entity.state) : widget?.entity ? "Unavailable" : (kind?.name ?? "")}</span>
+      <span>{widget?.type === "energy" ? "Today" : entity ? pretty(entity.state) : widget?.entity ? "Unavailable" : (kind?.name ?? "")}</span>
     </div>
     <button class="edit" onclick={editThis}>Edit</button>
     <button class="done" onclick={close}>Done</button>

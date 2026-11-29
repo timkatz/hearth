@@ -44,6 +44,22 @@ const ART_CHOICES: FaceChoice[] = [
   { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min" },
 ];
 
+const LANDSCAPE_CHOICES: FaceChoice[] = [
+  { id: "scene", name: "Scene", values: pick("Hills", "Mountains", "Dunes", "Ocean", "Forest", "City"), initial: "hills" },
+  { id: "style", name: "Art style", values: pick("Soft", "Poster", "Ink", "Synthwave", "Color"), initial: "soft" },
+  { id: "sky", name: "Sky", values: pick("Follows the day", "Dawn", "Day", "Dusk", "Night"), initial: "follows-the-day" },
+  { id: "clock", name: "Clock", values: pick("Corner", "Centre", "Small", "Hidden"), initial: "corner" },
+  { id: "extra", name: "Under the clock", values: pick("Date", "Weather", "Next event", "Nothing"), initial: "date" },
+];
+
+const WEATHER_CHOICES: FaceChoice[] = [
+  { id: "look", name: "Look", values: pick("Sky", "Minimal", "Night glass"), initial: "sky" },
+  { id: "motion", name: "Motion", values: pick("Animated", "Still"), initial: "animated" },
+  { id: "big", name: "Large number", values: pick("Outside", "Inside", "Time"), initial: "outside" },
+  { id: "ground", name: "Ground", values: pick("Hills", "None"), initial: "hills" },
+  { id: "preview", name: "Try a sky", values: pick("Live", "Sunny", "Cloudy", "Rain", "Storm", "Snow", "Fog", "Night"), initial: "live" },
+];
+
 const WIDGET_CHOICES: FaceChoice[] = [
   { id: "layout", name: "Layout", values: pick("Four", "Three", "Two"), initial: "four" },
   { id: "ground", name: "Background", values: pick("Color", "Black"), initial: "color" },
@@ -81,10 +97,10 @@ export const standbyFaces: StandbyFace[] = [
   },
   { id: "tall", name: "Tall", component: Tall, color: true },
   { id: "art", name: "Art", component: Art, font: true, art: true, choices: ART_CHOICES },
-  { id: "landscape", name: "Landscape", component: Landscape, font: true },
+  { id: "landscape", name: "Landscape", component: Landscape, font: true, color: true, choices: LANDSCAPE_CHOICES },
   { id: "duo", name: "Duo", component: Duo, color: true },
   { id: "neon", name: "Neon", component: Neon, color: true },
-  { id: "weather", name: "Weather", component: Weather, font: true, facts: ["weather", "inside"] },
+  { id: "weather", name: "Weather", component: Weather, font: true, facts: ["weather", "inside"], choices: WEATHER_CHOICES },
   { id: "calendar", name: "Calendar", component: Calendar, font: true, facts: ["next"] },
   { id: "day", name: "Day", component: Day, font: true },
   { id: "digital", name: "Digital", component: Digital, color: true, font: true, facts: ["weather", "next", "inside", "doors", "playing", "solar"] },
