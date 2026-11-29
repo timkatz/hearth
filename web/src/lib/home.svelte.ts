@@ -16,6 +16,7 @@ export class Home {
 
   /** Names of things that aren't Home Assistant entities: iCloud lists and calendars. */
   labels = $state<Record<string, string>>({});
+  labelsLoaded = $state(false);
 
   private connection: Connection;
   private wanted: string[] = [];
@@ -33,7 +34,7 @@ export class Home {
       onMessage: (message) => this.receive(message),
     });
     void this.loadLabels();
-    setInterval(() => void this.loadLabels(), 5 * 60_000);
+    setInterval(() => void this.loadLabels(), 60_000);
   }
 
   get(id: string | undefined): Entity | undefined {
@@ -47,7 +48,16 @@ export class Home {
   }
 
   name(id: string | undefined): string {
-    return this.get(id)?.name ?? (id ? this.labels[id] : undefined) ?? id ?? "";
+    const known = this.get(id)?.name ?? (id ? this.labels[id] : undefined);
+    if (known) return known;
+    // Never show an iCloud list's internal id: without a sign-in its real name is unknown.
+    if (id?.includes(".icloud_")) return id.startsWith("calendar.") ? "iCloud calendar" : "iCloud list";
+    return id ?? "";
+  }
+
+  /** This comes from iCloud, and iCloud isn't signed in (or no longer has it). */
+  needsIcloud(id: string | undefined): boolean {
+    return !!id && id.includes(".icloud_") && this.labelsLoaded && !this.labels[id];
   }
 
   /** An iCloud list is called what it is called in Reminders, with no need to name the widget. */
@@ -55,6 +65,8 @@ export class Home {
     const choices: { id: string; name: string }[] = await fetch("/api/entities?icloud")
       .then((r) => r.json())
       .catch(() => []);
+    this.labelsLoaded = true;
+    for (const id of Object.keys(this.labels)) if (!choices.some((c) => c.id === id)) delete this.labels[id];
     for (const choice of choices) this.labels[choice.id] = choice.name.replace(/ \((iCloud|shared)\)/g, "");
   }
 

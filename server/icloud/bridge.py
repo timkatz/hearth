@@ -267,9 +267,11 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(int(self.headers.get("content-length", "0"))) or b"{}")
         route = f"{method} {url.path}"
         try:
+            # Answered without waiting for the lock, so a slow call to Apple never makes
+            # the helper look as if it were down.
+            if route == "GET /status":
+                return self.reply(status())
             with lock:
-                if route == "GET /status":
-                    return self.reply(status())
                 if route == "POST /signin":
                     return self.reply(sign_in(str(body.get("email", "")).strip(), str(body.get("password", ""))))
                 if route == "POST /code":

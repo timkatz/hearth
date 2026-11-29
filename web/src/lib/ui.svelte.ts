@@ -3,16 +3,17 @@ export type Sheet =
   | { kind: "wallpaper" }
   | { kind: "add" }
   | { kind: "widget"; id: string }
-  | { kind: "standby" }
+  | { kind: "standby"; face?: string }
   | { kind: "settings" }
   | null;
 
 // These can be set from the address, to open the app straight into a given state:
-// ?standby, ?edit, ?gallery, ?sheet=wallpaper | add | standby | widget:<id>
+// ?standby, ?edit, ?gallery, ?sheet=wallpaper | add | standby | standby:<face id> | widget:<id>
 const query = new URLSearchParams(location.search);
 
 function sheetFromAddress(): Sheet {
   const asked = query.get("sheet");
+  if (asked?.startsWith("standby:")) return { kind: "standby", face: asked.slice(8) };
   if (asked?.startsWith("widget:")) return { kind: "widget", id: asked.slice(7) };
   if (asked === "wallpaper" || asked === "add" || asked === "standby" || asked === "settings") return { kind: asked };
   return null;

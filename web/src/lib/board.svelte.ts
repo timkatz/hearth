@@ -43,6 +43,28 @@ export function standbyTint() {
   return tintById(query.get("tint") ?? board.layout?.standby.tint ?? board.layout?.faces[0]?.tint);
 }
 
+/** One standby face's choices, each falling back to the standby-wide setting. */
+export function faceLook(id: string) {
+  const standby = board.layout?.standby;
+  const own = standby?.faces?.[id] ?? {};
+  return {
+    own,
+    tint: tintById(query.get("tint") ?? own.tint ?? standby?.tint ?? board.layout?.faces[0]?.tint),
+    font: query.get("font") ?? own.font,
+    hide: own.hide ?? standby?.hide ?? [],
+    art: own.art ?? standby?.art ?? "vangogh",
+  };
+}
+
+export function setFaceOption(id: string, change: { tint?: string | null; font?: string | null; hide?: string[]; art?: string }) {
+  const standby = board.layout?.standby;
+  if (!standby) return;
+  const next: Record<string, unknown> = { ...(standby.faces?.[id] ?? {}), ...change };
+  for (const key of Object.keys(next)) if (next[key] === null || next[key] === undefined) delete next[key];
+  standby.faces = { ...(standby.faces ?? {}), [id]: next };
+  void saveBoard();
+}
+
 export function setWallpaper(change: { tint?: string; pattern?: string }) {
   const face = board.layout?.faces[0];
   if (!face) return;

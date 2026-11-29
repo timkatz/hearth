@@ -5,7 +5,7 @@ import { Layout } from "../shared/layout";
 import { ClientMessage, type Entity, type ServerMessage } from "../shared/protocol";
 import { artworks, COLLECTIONS } from "./art";
 import { createHaSource } from "./ha";
-import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX } from "./icloud";
+import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX, superviseIcloud } from "./icloud";
 import { createMockSource } from "./mock";
 import { localLayoutPath, sampleLayoutPath } from "./paths";
 import type { EntitySource } from "./source";
@@ -19,6 +19,8 @@ const readLayoutPath = async () =>
 const { HA_URL, HA_TOKEN } = process.env;
 const source: EntitySource = HA_URL && HA_TOKEN ? await createHaSource(HA_URL, HA_TOKEN) : createMockSource();
 console.log(`hearth: ${source.mode === "live" ? `Home Assistant at ${HA_URL}` : "mock home (set HA_URL and HA_TOKEN for live)"}`);
+
+void superviseIcloud();
 
 const app = new Hono();
 

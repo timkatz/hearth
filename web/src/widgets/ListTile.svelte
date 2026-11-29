@@ -5,6 +5,7 @@
   import { home } from "../lib/home.svelte";
   import Icon from "../lib/Icon.svelte";
   import { remote } from "../lib/remote.svelte";
+  import { ui } from "../lib/ui.svelte";
 
   let { widget }: { widget: Widget } = $props();
   // The list entity's state is its count of open entries, so it changes whenever the list does.
@@ -28,6 +29,15 @@
   }
 </script>
 
+{#if home.needsIcloud(widget.entity)}
+  <button class="tile signin" onclick={() => (ui.sheet = { kind: "settings" })}>
+    <Icon name="list" size="2.4rem" />
+    <span class="tile-label">
+      <span class="tile-name">{widget.name || home.name(widget.entity)}</span>
+      <span class="tile-state">Sign in to iCloud</span>
+    </span>
+  </button>
+{:else}
 <section class="tile" aria-label={(widget.name || home.name(widget.entity))}>
   <div class="head">
     <Icon name="list" size="1.6rem" />
@@ -47,6 +57,7 @@
     {/each}
   </ul>
 </section>
+{/if}
 
 <style>
   .tile {
@@ -140,5 +151,11 @@
       text-align: center;
       max-width: none;
     }
+  }
+  .tile.signin {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.6rem;
   }
 </style>

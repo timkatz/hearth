@@ -46,13 +46,9 @@ Restart the server. Then hold the wallpaper, tap a tile, and choose which of you
 
 ### Connect iCloud (optional)
 
-Calendars and reminders come from a small helper that signs in to one Apple Account. It needs [uv](https://docs.astral.sh/uv/).
+Calendars and reminders come from a small helper that signs in to one Apple Account. The server starts it by itself and keeps it running; outside the container that needs [uv](https://docs.astral.sh/uv/) installed. Sign in from Settings in Hearth.
 
-```sh
-bun run icloud
-```
-
-Leave it running, then sign in from Settings in Hearth. The password is stored in the system keychain and the signed-in session under `.cache/icloud`. The helper listens only on this machine.
+On a Mac the password is stored in the system keychain; in the container it is not stored at all. The signed-in session is kept under `.cache/icloud` (or the data folder). The helper listens only on the server itself. Set `HEARTH_ICLOUD=off` to run without it.
 
 Hearth has no sign-in of its own yet. Anyone who can reach the server can see and control what it shows, so keep it on a private network such as a tailnet.
 

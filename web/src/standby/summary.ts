@@ -1,10 +1,10 @@
 // The handful of facts standby faces show beside the clock, read from the home's state.
-import type { Context } from "../../../shared/layout";
+import type { FaceContext } from "./types";
 import { conditionText, degrees, nextEventText, num } from "../lib/format";
 import { board } from "../lib/board.svelte";
 import { home } from "../lib/home.svelte";
 
-export function summary(context: Context) {
+export function summary(context: FaceContext) {
   const weather = home.get(context.weather);
   const climate = home.live(context.climate);
   const media = home.get(context.media);
@@ -23,8 +23,8 @@ export function summary(context: Context) {
     solar: solarValue === undefined ? undefined : `${Math.round(solarValue * 10) / 10} ${solar?.attributes.unit_of_measurement ?? ""}`.trim(),
     solarValue,
   };
-  // Anything the household chose to leave off the standby faces comes back empty.
-  const hidden = new Set(board.layout?.standby.hide ?? []);
+  // Anything left off this face (or, failing a choice for it, off all faces) comes back empty.
+  const hidden = new Set(context.hide ?? board.layout?.standby.hide ?? []);
   if (hidden.has("weather")) facts.temperature = undefined;
   if (hidden.has("next")) facts.next = undefined;
   if (hidden.has("inside")) facts.inside = undefined;

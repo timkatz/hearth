@@ -6,6 +6,42 @@ import { cacheDir } from "./paths";
 const BRIDGE = `http://127.0.0.1:${process.env.ICLOUD_BRIDGE_PORT ?? 8790}`;
 const TOKEN_FILE = join(cacheDir, "icloud", "token");
 
+const answering = () =>
+  fetch(`${BRIDGE}/status`, { signal: AbortSignal.timeout(2000) }).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * Keep the helper running alongside the server, so nobody has to start it by hand. If one is
+ * already answering (started in a terminal, say) it is left alone. Set HEARTH_ICLOUD=off to
+ * run without iCloud.
+ */
+export async function superviseIcloud() {
+  if (process.env.HEARTH_ICLOUD === "off") return;
+  const root = join(import.meta.dir, "..");
+  const command = process.env.HEARTH_ICLOUD_CMD?.split(" ") ?? [
+    "uv", "run", "--quiet", "--with-requirements", "server/icloud/requirements.txt", "server/icloud/bridge.py",
+  ];
+  let failures = 0;
+  for (;;) {
+    if (!(await answering())) {
+      try {
+        const started = Date.now();
+        const helper = Bun.spawn(command, { cwd: root, stdout: "inherit", stderr: "inherit" });
+        await helper.exited;
+        failures = Date.now() - started > 60_000 ? 0 : failures + 1;
+        console.log("icloud: helper stopped; starting it again");
+      } catch {
+        if (failures === 0) console.log(`icloud: could not start the helper (${command[0]} not found?); iCloud is off until it can`);
+        failures++;
+      }
+    }
+    // Back off when it keeps dying at once (a missing dependency), up to five minutes.
+    await Bun.sleep(Math.min(300_000, 5000 * 2 ** Math.min(failures, 6)));
+  }
+}
+
 /** A widget entity that comes from iCloud rather than Home Assistant. */
 export const LIST_PREFIX = "todo.icloud_";
 export const CALENDAR_ID = "calendar.icloud_all";

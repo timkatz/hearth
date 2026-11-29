@@ -56,6 +56,18 @@ export const Layout = z.object({
     hide: z.array(z.string()).default([]),
     // Which collection of paintings the Art face shows.
     art: z.string().default("vangogh"),
+    // Each face's own choices, by face id. Anything a face leaves unset follows the settings above.
+    faces: z
+      .record(
+        z.string(),
+        z.object({
+          tint: z.string().optional(),
+          font: z.string().optional(),
+          hide: z.array(z.string()).optional(),
+          art: z.string().optional(),
+        }),
+      )
+      .default({}),
   }),
 });
 export type Layout = z.infer<typeof Layout>;

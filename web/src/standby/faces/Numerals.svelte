@@ -10,7 +10,7 @@
 
 <div class="sb">
   <svg viewBox="-100 -100 200 200" role="img" aria-label="Analog clock">
-    <g font-family="var(--font-rounded)" font-size="64" font-weight="700" fill="#0f2a1c" text-anchor="middle" dominant-baseline="central">
+    <g style="font-family: var(--font-rounded)" font-size="64" font-weight="700" fill="#0f2a1c" text-anchor="middle" dominant-baseline="central">
       <text y="-62" letter-spacing="-3">12</text>
       <text x="68">3</text>
       <text y="64">6</text>

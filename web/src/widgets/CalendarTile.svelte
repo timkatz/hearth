@@ -5,6 +5,7 @@
   import { home } from "../lib/home.svelte";
   import Icon from "../lib/Icon.svelte";
   import { remote } from "../lib/remote.svelte";
+  import { ui } from "../lib/ui.svelte";
 
   let { widget }: { widget: Widget } = $props();
   const calendar = remote<CalendarEvent[]>(
@@ -28,6 +29,15 @@
   }
 </script>
 
+{#if home.needsIcloud(widget.entity)}
+  <button class="tile signin" onclick={() => (ui.sheet = { kind: "settings" })}>
+    <Icon name="calendar" size="2.4rem" />
+    <span class="tile-label">
+      <span class="tile-name">{widget.name || home.name(widget.entity)}</span>
+      <span class="tile-state">Sign in to iCloud</span>
+    </span>
+  </button>
+{:else}
 <section class="tile" aria-label="Upcoming events">
   <div class="head">
     <Icon name="calendar" size="1.6rem" />
@@ -43,6 +53,7 @@
     <span class="tile-state">{calendar.failed ? "Unavailable" : "Nothing coming up"}</span>
   {/if}
 </section>
+{/if}
 
 <style>
   .tile {
@@ -118,5 +129,11 @@
     ul {
       gap: 0.8rem;
     }
+  }
+  .tile.signin {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.6rem;
   }
 </style>

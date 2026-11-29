@@ -11,6 +11,7 @@
   }
 
   let status = $state<Status | null>(null);
+  let checked = $state(false);
   let email = $state("");
   let password = $state("");
   let code = $state("");
@@ -20,14 +21,20 @@
   const MESSAGES: Record<string, string> = {
     bad_password: "Apple didn't accept that email and password.",
     wrong_code: "Apple didn't accept that code. Check the newest one on your device.",
-    unreachable: "The iCloud helper isn't answering.",
+    unreachable: "iCloud on the server isn't answering. Try again in a moment.",
     signed_out: "Sign in again first.",
   };
 
   async function refresh() {
     status = await fetch("/api/icloud/status").then((r) => r.json()).catch(() => null);
+    checked = true;
   }
-  onMount(refresh);
+  // The server starts iCloud itself; while it isn't up yet, keep asking.
+  onMount(() => {
+    void refresh();
+    const timer = setInterval(() => !status?.running && !busy && void refresh(), 3000);
+    return () => clearInterval(timer);
+  });
 
   async function send(step: "signin" | "code" | "signout", body: unknown) {
     busy = true;
@@ -49,8 +56,10 @@
 
 <div class="group">
   <span class="label">iCloud</span>
-  {#if !status?.running}
-    <p class="note">The iCloud helper isn't running. Start it on the server with <code>bun run icloud</code>.</p>
+  {#if !checked}
+    <p class="note">Checking…</p>
+  {:else if !status?.running}
+    <p class="note">iCloud is starting on the server. This usually takes a few seconds; if it stays like this, the server's log says why.</p>
   {:else if status.signedIn}
     <div class="row signed">
       <p class="note"><span class="dot"></span>Signed in as {status.account}. Its lists and calendars are now choices in the Shared list and Upcoming events widgets.</p>
@@ -103,12 +112,6 @@
   }
   .note.warn {
     color: #ffb340;
-  }
-  code {
-    padding: 0.1rem 0.4rem;
-    border-radius: 0.4rem;
-    background: rgba(255, 255, 255, 0.12);
-    font-size: 0.875rem;
   }
   .dot {
     display: inline-block;

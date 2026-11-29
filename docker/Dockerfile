@@ -26,6 +26,7 @@ COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # Everything Hearth writes (this home's layout, the iCloud session, cached paintings).
-ENV HEARTH_DATA=/data PORT=8787
+ENV HEARTH_DATA=/data PORT=8787 \
+    HEARTH_ICLOUD_CMD="/opt/icloud/bin/python server/icloud/bridge.py"
 EXPOSE 8787
 ENTRYPOINT ["/entrypoint.sh"]

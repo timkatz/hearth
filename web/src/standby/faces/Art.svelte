@@ -13,11 +13,11 @@
     image: string;
   }
 
-  let { now }: StandbyProps = $props();
+  let { now, context }: StandbyProps = $props();
   const CHANGE_EVERY_MS = 3 * 60_000;
   // ?art=renaissance shows another collection for this visit without saving it.
   const asked = new URLSearchParams(location.search).get("art");
-  let collection = $derived(asked ?? board.layout?.standby.art ?? "vangogh");
+  let collection = $derived(asked ?? context.art ?? board.layout?.standby.art ?? "vangogh");
   const works = remote<Artwork[]>(() => `/api/art?collection=${encodeURIComponent(collection)}`, () => collection, 6 * 3600_000);
   let list = $derived(Array.isArray(works.data) ? works.data : []);
   let work = $derived(list.length ? list[Math.floor(now.getTime() / CHANGE_EVERY_MS) % list.length] : undefined);

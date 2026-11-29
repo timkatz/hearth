@@ -1,11 +1,10 @@
 <script lang="ts">
   // The screensaver. Tap to leave, swipe to change face, press and hold to open the gallery.
   import type { Context } from "../../../shared/layout";
-  import { standbyTint } from "../lib/board.svelte";
   import { clock } from "../lib/clock.svelte";
   import { hold } from "../lib/hold";
   import { ui } from "../lib/ui.svelte";
-  import { tintStyle } from "../lib/wallpapers";
+  import FaceView from "./FaceView.svelte";
   import { standbyFaces } from "./faces";
   import StandbySheet from "./StandbySheet.svelte";
 
@@ -19,7 +18,6 @@
   const SWIPE_PX = 60;
   let index = $derived(Math.max(0, standbyFaces.findIndex((f) => f.id === active)));
   let face = $derived(standbyFaces[index]!);
-  let Current = $derived(face.component);
 
   // Nudge the whole face a few pixels each minute so nothing burns into the panel.
   let minute = $derived(clock.now.getMinutes());
@@ -60,25 +58,22 @@
   }
 </script>
 
-<div class="frame" style={tintStyle(standbyTint())}>
+<div class="frame">
 {#if ui.gallery}
   <div class="gallery">
     <header>
       <h1>Standby faces</h1>
-      <div class="actions">
-        <button class="quiet" onclick={() => (ui.sheet = { kind: "standby" })}>Customize</button>
-        <button class="done" onclick={() => (ui.gallery = false)}>Done</button>
-      </div>
+      <button class="done" onclick={() => (ui.gallery = false)}>Done</button>
     </header>
     <div class="strip">
       {#each standbyFaces as option (option.id)}
-        {@const Preview = option.component}
-        <button class="card" class:current={option.id === active} aria-pressed={option.id === active} onclick={() => pick(option.id)}>
-          <span class="preview">
-            <span class="full"><Preview now={clock.now} {context} /></span>
-          </span>
+        <div class="card" class:current={option.id === active}>
+          <button class="preview" aria-label="Use the {option.name} face" aria-pressed={option.id === active} onclick={() => pick(option.id)}>
+            <span class="full"><FaceView face={option} now={clock.now} {context} /></span>
+          </button>
           <span class="name">{option.name}</span>
-        </button>
+          <button class="quiet" onclick={() => (ui.sheet = { kind: "standby", face: option.id })}>Customize</button>
+        </div>
       {/each}
     </div>
   </div>
@@ -94,12 +89,12 @@
     use:hold={{ ms: 550, onhold: () => (ui.gallery = true), ontap: () => !swiped && onexit() }}
   >
     <div class="shift" style:transform="translate({shiftX}px, {shiftY}px)">
-      <Current now={clock.now} {context} />
+      <FaceView {face} now={clock.now} {context} />
     </div>
     {#if caption}<div class="caption">Swipe for another face · Hold for all faces · Tap to go back</div>{/if}
   </div>
 {/if}
-{#if ui.sheet?.kind === "standby"}<StandbySheet />{/if}
+{#if ui.sheet?.kind === "standby"}<StandbySheet face={standbyFaces.find((f) => f.id === (ui.sheet?.kind === "standby" ? ui.sheet.face : undefined)) ?? face} {context} />{/if}
 </div>
 
 <style>
@@ -116,10 +111,6 @@
   }
   .frame {
     position: relative;
-  }
-  .actions {
-    display: flex;
-    gap: 0.5rem;
   }
   .quiet {
     height: 2.75rem;
@@ -192,16 +183,16 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.9rem;
-    padding: 0;
-    background: none;
+    gap: 0.7rem;
     scroll-snap-align: center;
   }
   /* A live, scaled-down copy of the face: full-screen size inside, shrunk to 46%. */
   .preview {
     display: block;
+    padding: 0;
+    background: none;
     width: 46cqw;
-    height: 46cqh;
+    height: 44cqh;
     border-radius: 1.4rem;
     overflow: hidden;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
@@ -213,7 +204,7 @@
     display: block;
     width: 100cqw;
     height: 100cqh;
-    transform: scale(0.46);
+    transform: scale(0.46, 0.44);
     transform-origin: 0 0;
     pointer-events: none;
   }
