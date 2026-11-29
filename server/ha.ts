@@ -42,6 +42,18 @@ export async function createHaSource(url: string, token: string): Promise<Entity
   });
 
   return {
+    async siblings(entityId) {
+      // Home Assistant groups entities by the device they belong to.
+      const registry = await connection
+        .sendMessagePromise<{ entity_id: string; device_id: string | null; disabled_by: string | null }[]>({ type: "config/entity_registry/list" })
+        .catch(() => []);
+      const device = registry.find((entry) => entry.entity_id === entityId)?.device_id;
+      if (!device) return [];
+      return registry
+        .filter((entry) => entry.device_id === device && entry.entity_id !== entityId && !entry.disabled_by)
+        .map((entry) => entities.get(entry.entity_id))
+        .filter((entity): entity is Entity => !!entity);
+    },
     async location() {
       const config = await getConfig(connection).catch(() => null);
       return config ? { name: config.location_name || "Home", latitude: config.latitude, longitude: config.longitude } : null;

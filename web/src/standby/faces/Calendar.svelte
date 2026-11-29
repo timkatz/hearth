@@ -121,8 +121,28 @@
       flex-direction: column-reverse;
       align-items: stretch;
     }
+    .sb {
+      gap: 3cqh;
+    }
     .month {
+      flex: 1;
+      min-height: 0;
       height: auto;
+      width: 100%;
+      aspect-ratio: auto;
+    }
+    .side {
+      flex: none;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0 4cqw;
+    }
+    .time {
+      font-size: 20cqw;
+    }
+    .next {
+      margin-top: 0;
       width: 100%;
     }
   }

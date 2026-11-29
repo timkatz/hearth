@@ -1,7 +1,7 @@
 <script lang="ts">
   // The card that opens when a tile is held: everything the tile can't fit. Full controls,
   // and what the device is reporting.
-  import type { CalendarEvent, HistoryPoint, ListItem } from "../../../shared/protocol";
+  import type { CalendarEvent, Entity, HistoryPoint, ListItem } from "../../../shared/protocol";
   import { updateWidget, widgetById } from "../lib/board.svelte";
   import { brightnessPercent, conditionText, degrees, num } from "../lib/format";
   import { hold } from "../lib/hold";
@@ -20,6 +20,33 @@
   const pretty = (text: unknown) => String(text ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   const call = (service: string, data?: Record<string, unknown>) => entity && home.call(entity.id, service, data);
   const close = () => (ui.detail = null);
+
+  // Camera: the other things on the same device (a floodlight, motion detection, a battery).
+  let liveView = $state<HTMLImageElement>();
+  const related = remote<Entity[]>(
+    () => (widget?.type === "camera" && widget.entity ? `/api/related?entity=${encodeURIComponent(widget.entity)}` : null),
+    () => null,
+    4000,
+  );
+  let siblings = $derived(Array.isArray(related.data) ? related.data : []);
+  // A siren is left out on purpose: it should never be one stray tap away.
+  let cameraSwitches = $derived(siblings.filter((e) => (e.id.startsWith("light.") || e.id.startsWith("switch.")) && (e.state === "on" || e.state === "off")));
+  const shortName = (item: Entity) => (title && item.name.startsWith(title) ? item.name.slice(title.length).trim() : item.name).replace(/^./, (c) => c.toUpperCase()) || item.name;
+  function flip(item: Entity) {
+    home.call(item.id, item.state === "on" ? "turn_off" : "turn_on");
+    item.state = item.state === "on" ? "off" : "on"; // show it at once; the next refresh confirms it
+    setTimeout(related.reload, 1500);
+  }
+  let cameraFacts = $derived(
+    siblings
+      .filter((e) => e.id.startsWith("sensor.") && /battery|last_activity|last_motion|last_ding/.test(e.id) && e.state !== "unknown" && e.state !== "unavailable")
+      .slice(0, 4)
+      .map((e): [string, string] => {
+        const when = /last_/.test(e.id) && !Number.isNaN(Date.parse(e.state));
+        const value = when ? new Date(e.state).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : `${e.state}${e.attributes.unit_of_measurement ?? ""}`;
+        return [shortName(e), value];
+      }),
+  );
   /** Open this tile's settings: what it shows, its name, size and style, or remove it. */
   function editThis() {
     // Take the id first: it is read from ui.detail, which closing the card clears.
@@ -87,7 +114,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="scrim" onclick={close}></div>
-<div class="card" role="dialog" aria-label={title}>
+<div class="card" class:big={widget?.type === "camera"} role="dialog" aria-label={title}>
   <header>
     {#if kind}<Icon name={kind.icon} size="2rem" />{/if}
     <div class="titles">
@@ -225,7 +252,19 @@
     {/if}
   {:else if widget?.type === "camera" && widget.entity}
     <!-- The stream is a run of pictures the browser draws as they arrive. -->
-    <img class="live" src="/api/camera?entity={encodeURIComponent(widget.entity)}&live" alt="{title} live view" />
+    <img class="live" bind:this={liveView} src="/api/camera?entity={encodeURIComponent(widget.entity)}&live" alt="{title} live view" />
+    <div class="row wrap">
+      <!-- Whatever the camera itself can do: its light, its motion detection. -->
+      {#each cameraSwitches as item (item.id)}
+        <button class="act" aria-pressed={item.state === "on"} onclick={() => flip(item)}>
+          {shortName(item)}: {item.state === "on" ? "On" : "Off"}
+        </button>
+      {/each}
+      <button class="act" onclick={() => liveView?.requestFullscreen?.()}>Full screen</button>
+    </div>
+    {#if cameraFacts.length}
+      <dl>{#each cameraFacts as [name, value] (name)}<div><dt>{name}</dt><dd>{value}</dd></div>{/each}</dl>
+    {/if}
   {:else if widget?.type === "scene" && entity}
     <button class="act" onclick={() => call("turn_on")}>Run scene</button>
   {:else if widget?.type === "clock"}
@@ -472,6 +511,15 @@
     gap: 0.6rem;
     font-size: 1.25rem;
     font-weight: 600;
+  }
+  /* A camera gets nearly the whole screen. */
+  .card.big {
+    width: min(78rem, calc(100% - 2rem));
+  }
+  .card.big .live {
+    aspect-ratio: auto;
+    max-height: 70cqh;
+    object-fit: contain;
   }
   .live {
     width: 100%;

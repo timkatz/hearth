@@ -57,36 +57,38 @@
     color: var(--tint-ink);
     box-shadow: 0 0.7rem 1.8rem rgba(0, 0, 30, 0.2);
   }
+  .pane {
+    container-type: size;
+  }
   .place {
-    font-size: max(4.4cqh, 1rem);
+    font-size: min(15cqh, 9cqw);
     font-weight: 700;
+    line-height: 1.1;
   }
   .time {
     font-family: var(--font-rounded);
-    font-size: min(19cqh, 13cqw);
+    font-size: min(44cqh, 24cqw);
     line-height: 1;
     font-weight: 600;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
   small {
-    margin-left: 0.6cqw;
+    margin-left: 0.2em;
     font-size: 0.26em;
     font-weight: 700;
     letter-spacing: 0;
   }
   .day {
-    font-size: max(3.6cqh, 0.9rem);
+    font-size: min(12cqh, 7cqw);
     font-weight: 600;
+    line-height: 1.1;
     opacity: 0.75;
   }
   @container (orientation: portrait) {
     .sb {
       grid-template-columns: 1fr;
       grid-template-rows: repeat(4, 1fr);
-    }
-    .time {
-      font-size: min(11cqh, 22cqw);
     }
   }
 </style>

@@ -61,7 +61,7 @@
         <div class="time">{s.temperature ?? "–"}</div>
         <div class="sub">{s.temperature ? s.condition : "Weather not set up"}</div>
       {/if}
-      {#if corner === "next-event"}<div class="sub large">{s.next ?? "Nothing coming up"}</div>{/if}
+      {#if corner === "next-event"}<div class="sub large">{s.next ? `${s.next.title} · ${s.next.time}` : "Nothing coming up"}</div>{/if}
     </div>
   {/if}
 </div>

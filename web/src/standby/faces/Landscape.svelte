@@ -147,7 +147,7 @@
       {#if o.extra !== "nothing"}
         <div class="date">
           {#if o.extra === "weather"}{s.temperature ? `${s.temperature} ${s.condition ?? ""}` : "Weather not set up"}
-          {:else if o.extra === "next-event"}{s.next ?? "Nothing coming up"}
+          {:else if o.extra === "next-event"}{s.next ? `${s.next.title} · ${s.next.time}` : "Nothing coming up"}
           {:else}{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}{/if}
         </div>
       {/if}

@@ -16,6 +16,8 @@ export interface EntitySource {
   energy(): Promise<EnergyDay>;
   /** A camera's current picture, or its live stream, passed straight through. */
   camera(entityId: string, live: boolean): Promise<Response>;
+  /** The other entities on the same device: a camera's floodlight, its motion switch, its battery. */
+  siblings(entityId: string): Promise<Entity[]>;
   /** Where the home is, as set up in Home Assistant, for "use my home's location". */
   location(): Promise<{ name: string; latitude: number; longitude: number } | null>;
   onChange(listener: (changed: Entity[]) => void): () => void;

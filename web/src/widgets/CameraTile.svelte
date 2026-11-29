@@ -1,8 +1,9 @@
 <script lang="ts">
-  // A camera: a fresh picture every few seconds on the tile. Hold it for the live view.
+  // A camera: a fresh picture every few seconds on the tile. Tap it for the large live view.
   import type { Widget } from "../../../shared/layout";
   import { clock } from "../lib/clock.svelte";
   import { home } from "../lib/home.svelte";
+  import { ui } from "../lib/ui.svelte";
 
   let { widget }: { widget: Widget } = $props();
   const REFRESH_SECONDS = 5;
@@ -13,13 +14,13 @@
   let src = $derived(widget.entity ? `/api/camera?entity=${encodeURIComponent(widget.entity)}&t=${tick}` : "");
 </script>
 
-<section class="tile" aria-label="Camera">
+<button class="tile" aria-label="{widget.name || home.name(widget.entity)} camera: open the live view" onclick={() => (ui.detail = widget.id)}>
   {#if camera && !failed}
     <img {src} alt="{widget.name || home.name(widget.entity)} camera" onerror={() => (failed = true)} />
   {/if}
   <span class="name">{widget.name || home.name(widget.entity)}</span>
   {#if !camera || failed}<span class="tile-state">{camera ? "No picture right now" : "Unavailable"}</span>{/if}
-</section>
+</button>
 
 <style>
   .tile {

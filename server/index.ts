@@ -56,6 +56,12 @@ app.get("/api/weather/home", async (c) => {
   return c.json(place && { name: place.name, latitude: Math.round(place.latitude * 100) / 100, longitude: Math.round(place.longitude * 100) / 100 });
 });
 
+// What else is on the same device as an entity, for a card's extra controls and readings.
+app.get("/api/related", async (c) => {
+  const entity = c.req.query("entity") ?? "";
+  return c.json(entity ? await source.siblings(entity).catch(() => []) : []);
+});
+
 // Every entity, slimmed to what a picker needs.
 app.get("/api/entities", async (c) => {
   // ?icloud asks for just the iCloud lists and calendar, which is all a screen needs to name them.

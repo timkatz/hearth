@@ -1,56 +1,86 @@
 <script lang="ts">
-  // Numerals drawn as single tall strokes that run the full height of the screen.
-  // A photo will sit behind them once albums are connected.
-  import { timeParts } from "../../lib/format";
+  // Numerals drawn as single tall strokes. Hours and minutes are two pairs, side by side on a
+  // wide screen and stacked on a tall one, with a line beneath for the date or something else.
   import { STROKES } from "../../lib/Strokes.svelte";
+  import { summary } from "../summary";
   import type { StandbyProps } from "../types";
 
-  let { now }: StandbyProps = $props();
-  let t = $derived(timeParts(now));
-  let digits = $derived((t.hour.padStart(2, "0") + t.minute).split(""));
-
-  // Hours on the left, minutes on the right, with open space between for the subject of a photo.
-  const X = [14, 88, 208, 282];
+  let { now, context }: StandbyProps = $props();
+  let o = $derived(context.options ?? {});
+  let s = $derived(summary({ ...context, hide: [] }));
+  const two = (n: number) => String(n).padStart(2, "0");
+  let hour = $derived(o.hours === "24-hour" ? now.getHours() : now.getHours() % 12 || 12);
+  let pairs = $derived([two(hour), two(now.getMinutes())]);
+  const WEIGHT: Record<string, number> = { light: 6, regular: 11, bold: 17 };
+  let weight = $derived(WEIGHT[o.weight ?? "regular"] ?? 11);
+  let under = $derived(
+    o.under === "weather" ? (s.temperature ? `${s.temperature} ${s.condition ?? ""}` : "Weather not set up")
+    : o.under === "next-event" ? (s.next ? `${s.next.title} · ${s.next.time}` : "Nothing coming up")
+    : o.under === "nothing" ? ""
+    : now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
+  );
 </script>
 
-<div class="sb wp-plain">
-  <svg viewBox="0 0 356 200" preserveAspectRatio="xMidYMid meet" role="img" aria-label="{t.hour}:{t.minute}">
-    {#each digits as digit, i (i)}
-      <path d={STROKES[digit]} transform="translate({X[i]} 0)" />
+<div class="sb wp-plain" data-part="Clock">
+  <div class="digits" role="img" aria-label="{pairs[0]}:{pairs[1]}">
+    {#each pairs as pair, i (i)}
+      <svg viewBox="-10 -8 156 216" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d={STROKES[pair[0]!]} style:stroke-width={weight} />
+        <path d={STROKES[pair[1]!]} transform="translate(74 0)" style:stroke-width={weight} />
+      </svg>
     {/each}
-  </svg>
-  <span class="date">{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</span>
+  </div>
+  {#if under}<span class="under" data-part="Extras">{under}</span>{/if}
 </div>
 
 <style>
   .sb {
-    position: relative;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
+    padding: 5cqh 4cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3cqh;
+  }
+  .digits {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 5cqw;
   }
   svg {
-    position: absolute;
-    inset: 3cqh 2cqw;
-    width: calc(100% - 4cqw);
-    height: calc(100% - 6cqh);
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    max-width: 44cqw;
   }
   path {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.55);
-    stroke-width: 11;
+    stroke: rgba(255, 255, 255, 0.72);
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .date {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    text-align: center;
-    font-size: max(3.6cqh, 0.9rem);
+  .under {
+    font-size: max(4cqh, 1rem);
     font-weight: 700;
-    line-height: 1.3;
-    padding: 0 38cqw;
+    text-align: center;
+  }
+  /* A tall screen: hours above minutes, each pair as wide as the screen allows. */
+  @container (orientation: portrait) {
+    .digits {
+      flex-direction: column;
+      align-items: center;
+      gap: 2cqh;
+    }
+    svg {
+      max-width: 78cqw;
+      width: 100%;
+    }
   }
 </style>

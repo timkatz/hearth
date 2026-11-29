@@ -3,7 +3,6 @@ import type { Component } from "svelte";
 import type { StandbyProps } from "../types";
 import Art from "./Art.svelte";
 import Aurora from "./Aurora.svelte";
-import Blush from "./Blush.svelte";
 import Calendar from "./Calendar.svelte";
 import Day from "./Day.svelte";
 import Digital from "./Digital.svelte";
@@ -14,8 +13,9 @@ import Glance from "./Glance.svelte";
 import Landscape from "./Landscape.svelte";
 import Neon from "./Neon.svelte";
 import Night from "./Night.svelte";
-import Numerals from "./Numerals.svelte";
+import Analog from "./Analog.svelte";
 import Rings from "./Rings.svelte";
+import Rugged from "./Rugged.svelte";
 import Solar from "./Solar.svelte";
 import Stacked from "./Stacked.svelte";
 import Tall from "./Tall.svelte";
@@ -62,6 +62,34 @@ const WEATHER_CHOICES: FaceChoice[] = [
   { id: "preview", name: "Try a sky", values: pick("Live", "Sunny", "Cloudy", "Rain", "Storm", "Snow", "Fog", "Night"), initial: "live", part: "Sky" },
 ];
 
+const ANALOG_CHOICES: FaceChoice[] = [
+  { id: "dial", name: "Dial", values: pick("Green", "Blush", "Cream", "Black", "Navy", "Silver", "Color"), initial: "green", part: "Dial" },
+  { id: "numerals", name: "Numerals", values: pick("Four", "Quarters", "Twelve", "Turned", "Roman", "None"), initial: "four", part: "Numerals" },
+  { id: "markers", name: "Markers", values: pick("None", "Ticks", "Batons", "Dots"), initial: "none", part: "Markers" },
+  { id: "hands", name: "Hands", values: pick("Bold", "Baton", "Sword", "Thin"), initial: "bold", part: "Hands" },
+  { id: "seconds", name: "Second hand", values: pick("Shown", "Hidden"), initial: "shown", part: "Hands" },
+  { id: "date", name: "Date", values: pick("Shown", "Hidden"), initial: "shown", part: "Extras" },
+];
+
+const RUGGED_CHOICES: FaceChoice[] = [
+  { id: "display", name: "Display", values: pick("Positive", "Negative", "Amber", "Blue", "Green"), initial: "positive", part: "Display" },
+  { id: "hours", name: "Hours", values: pick("12 hour", "24 hour"), initial: "12-hour", part: "Display" },
+  { id: "case", name: "Case", values: pick("Black", "Olive", "White", "Red", "Color"), initial: "black", part: "Case" },
+  { id: "shape", name: "Shape", values: pick("Square", "Round"), initial: "square", part: "Case" },
+];
+
+const TALL_CHOICES: FaceChoice[] = [
+  { id: "weight", name: "Weight", values: pick("Light", "Regular", "Bold"), initial: "regular", part: "Clock" },
+  { id: "hours", name: "Hours", values: pick("12 hour", "24 hour"), initial: "12-hour", part: "Clock" },
+  { id: "under", name: "Under the clock", values: pick("Date", "Weather", "Next event", "Nothing"), initial: "date", part: "Extras" },
+];
+
+const RINGS_CHOICES: FaceChoice[] = [
+  { id: "colors", name: "Colors", values: pick("Classic", "Color", "Mono"), initial: "classic", part: "Rings" },
+  { id: "hours", name: "Hours", values: pick("12 hour", "24 hour"), initial: "12-hour", part: "Rings" },
+  { id: "key", name: "Ring names", values: pick("Shown", "Hidden"), initial: "shown", part: "Key" },
+];
+
 const WIDGET_CHOICES: FaceChoice[] = [
   { id: "layout", name: "Layout", values: pick("Four", "Three", "Two"), initial: "four", part: "Layout" },
   { id: "ground", name: "Background", values: pick("Color", "Black"), initial: "color", part: "Layout" },
@@ -88,8 +116,8 @@ export interface StandbyFace {
 }
 
 export const standbyFaces: StandbyFace[] = [
-  { id: "numerals", name: "Numerals", component: Numerals, font: true },
-  { id: "blush", name: "Blush", component: Blush, font: true },
+  { id: "numerals", name: "Analog", component: Analog, color: true, font: true, choices: ANALOG_CHOICES },
+  { id: "rugged", name: "Rugged", component: Rugged, color: true, choices: RUGGED_CHOICES },
   {
     id: "widgets",
     name: "Widgets",
@@ -100,7 +128,7 @@ export const standbyFaces: StandbyFace[] = [
     slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right"], defaults: ["date", "analog", "music", "weather"] },
     choices: WIDGET_CHOICES,
   },
-  { id: "tall", name: "Tall", component: Tall, color: true },
+  { id: "tall", name: "Tall", component: Tall, color: true, choices: TALL_CHOICES },
   { id: "art", name: "Art", component: Art, font: true, art: true, choices: ART_CHOICES },
   { id: "landscape", name: "Landscape", component: Landscape, font: true, color: true, choices: LANDSCAPE_CHOICES },
   { id: "duo", name: "Duo", component: Duo, color: true },
@@ -112,9 +140,16 @@ export const standbyFaces: StandbyFace[] = [
   { id: "stacked", name: "Stacked", component: Stacked, color: true, font: true },
   { id: "flip", name: "Flip", component: Flip, font: true },
   { id: "words", name: "Words", component: Words, color: true, font: true },
-  { id: "rings", name: "Rings", component: Rings, font: true },
+  { id: "rings", name: "Rings", component: Rings, color: true, font: true, choices: RINGS_CHOICES },
   { id: "world", name: "World", component: World, color: true, font: true },
-  { id: "glance", name: "Glance", component: Glance, color: true, font: true, facts: ["weather", "next", "inside", "doors", "solar"] },
+  {
+    id: "glance",
+    name: "Glance",
+    component: Glance,
+    color: true,
+    font: true,
+    slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right"], defaults: ["weather", "next", "inside", "solar"] },
+  },
   { id: "solar", name: "Solar", component: Solar, font: true },
   { id: "aurora", name: "Aurora", component: Aurora },
   { id: "float", name: "Float", component: Float, color: true, font: true },
