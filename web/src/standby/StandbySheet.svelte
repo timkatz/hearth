@@ -46,6 +46,8 @@
       selected = to;
     },
   };
+  const CLOCKS = SLOT_KINDS.filter((k) => k.name.startsWith("Clock"));
+  const OTHERS = SLOT_KINDS.filter((k) => !k.name.startsWith("Clock"));
   function choose(choice: string, value: string) {
     setFaceOption(face.id, { options: { ...look.options, [choice]: value } });
   }
@@ -58,22 +60,27 @@
 
 <Sheet title={face.name} onclose={() => (ui.sheet = null)} wide>
   <div class="layout">
-    <div class="preview" class:touch={!!face.slots}><div class="full"><FaceView {face} now={clock.now} {context} editing={face.slots ? editing : undefined} /></div></div>
+    <div class="preview live-preview" class:touch={!!face.slots}><div class="full"><FaceView {face} now={clock.now} {context} editing={face.slots ? editing : undefined} /></div></div>
 
     <div class="options">
       {#if face.slots}
         <div class="group">
-          <span class="label">
-            {selected === null ? "Tap a widget on the face to change it" : `${face.slots.names[selected]}: choose a widget`}
-            · drag one onto another to swap
-          </span>
+          <span class="label">{selected === null ? "Widgets" : face.slots.names[selected]}</span>
           <div class="kinds">
-            {#each SLOT_KINDS as kind (kind.id)}
+            {#each CLOCKS as kind (kind.id)}
+              <button disabled={selected === null} aria-pressed={selected !== null && slots[selected] === kind.id} onclick={() => selected !== null && setSlot(selected, kind.id)}>
+                {kind.name.replace("Clock: ", "")}
+              </button>
+            {/each}
+          </div>
+          <div class="kinds">
+            {#each OTHERS as kind (kind.id)}
               <button disabled={selected === null} aria-pressed={selected !== null && slots[selected] === kind.id} onclick={() => selected !== null && setSlot(selected, kind.id)}>
                 {kind.name}
               </button>
             {/each}
           </div>
+          <span class="hint">Tap a slot on the face to change it. Drag one onto another to swap them.</span>
         </div>
       {/if}
 
@@ -92,7 +99,7 @@
         <div class="group">
           <span class="label">Color</span>
           <div class="swatches">
-            <button class="match" aria-pressed={!look.own.tint} onclick={() => setFaceOption(face.id, { tint: null })}>Match Home</button>
+            <button class="match" aria-pressed={!look.own.tint} onclick={() => setFaceOption(face.id, { tint: null })}>{face.ownPalette ? "Original" : "Match Home"}</button>
             {#each TINTS as tint (tint.id)}
               <button
                 class="swatch"
@@ -208,19 +215,24 @@
   .kinds {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
   .kinds button {
-    height: 2.5rem;
-    padding: 0 0.85rem;
-    border-radius: 0.7rem;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 0.65rem;
     background: rgba(255, 255, 255, 0.1);
     font-size: 0.875rem;
     font-weight: 600;
+    text-transform: capitalize;
   }
   .kinds button[aria-pressed="true"] {
     background: #fff;
     color: #1c1c1e;
+  }
+  .hint {
+    font-size: 0.8125rem;
+    color: rgba(255, 255, 255, 0.55);
   }
   .segments.wrap.small {
     grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));

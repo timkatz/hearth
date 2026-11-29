@@ -75,6 +75,8 @@ export interface StandbyFace {
   font?: boolean;
   /** The facts it can show, each of which can be switched off: weather, next, inside, doors, playing, solar. */
   facts?: string[];
+  /** Has a look of its own when no color is chosen, so the first choice is "Original", not "Match Home". */
+  ownPalette?: boolean;
   /** Its widget slots, by position name, each of which can hold any small widget. */
   slots?: { names: string[]; defaults: string[] };
   /** Choices particular to this face, each a short list to pick one from. */
@@ -91,6 +93,7 @@ export const standbyFaces: StandbyFace[] = [
     name: "Widgets",
     component: Widgets,
     color: true,
+    ownPalette: true,
     font: true,
     slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right"], defaults: ["date", "analog", "music", "weather"] },
     choices: WIDGET_CHOICES,

@@ -143,6 +143,12 @@
     --soft: rgba(255, 255, 255, 0.66);
     background: #000;
   }
+  /* On black, a chosen color goes into the type instead of the background. */
+  .sb.black.tinted {
+    --ink: color-mix(in srgb, var(--tint-light) 78%, #fff);
+    --soft: color-mix(in srgb, var(--tint-light) 62%, #888);
+    background: #000;
+  }
   /* Three: one tall slot on the left, two stacked on the right. */
   .layout-three .cell:first-child {
     grid-row: span 2;
@@ -155,18 +161,18 @@
   }
   /* Arranging: every slot shows its outline; the chosen one and a drop target stand out. */
   .editing .cell {
-    outline: 0.5cqh dashed color-mix(in srgb, var(--ink) 40%, transparent);
-    outline-offset: 1.2cqh;
-    border-radius: 2cqh;
+    outline: 0.35cqh dashed color-mix(in srgb, var(--ink) 28%, transparent);
+    outline-offset: 1.4cqh;
+    border-radius: 2.4cqh;
     cursor: grab;
     touch-action: none;
     transition: transform 160ms ease, opacity 160ms ease;
   }
   .editing .cell.selected {
-    outline: 0.8cqh solid var(--blue);
+    outline: 0.6cqh solid var(--blue);
   }
   .editing .cell.target {
-    outline: 0.8cqh solid var(--green);
+    outline: 0.6cqh solid var(--green);
     transform: scale(1.04);
   }
   .editing .cell.lifted {
@@ -186,6 +192,7 @@
     gap: 4cqh;
   }
   .cell {
+    container-type: size;
     min-width: 0;
     min-height: 0;
     display: flex;
@@ -193,7 +200,7 @@
     justify-content: center;
   }
   .label {
-    font-size: max(4.4cqh, 1rem);
+    font-size: 10cqmin;
     font-weight: 600;
     color: var(--soft);
   }
@@ -203,7 +210,7 @@
   }
   .day {
     font-family: var(--font-rounded);
-    font-size: 26cqh;
+    font-size: 62cqmin;
     line-height: 0.95;
     font-weight: 500;
   }
@@ -212,19 +219,19 @@
     width: 100%;
   }
   .value {
-    font-size: max(6.4cqh, 1.2rem);
+    font-size: 15cqmin;
     font-weight: 700;
     line-height: 1.1;
   }
   .big {
     font-family: var(--font-rounded);
-    font-size: 17cqh;
+    font-size: min(40cqmin, 36cqw);
     line-height: 1;
     font-weight: 500;
     white-space: nowrap;
   }
   .big.tight {
-    font-size: 14cqh;
+    font-size: min(30cqmin, 26cqw);
   }
   .big small {
     margin-left: 0.15em;
@@ -233,7 +240,7 @@
   }
   .words {
     font-family: var(--font-rounded);
-    font-size: 6.4cqh;
+    font-size: 15cqmin;
     hyphens: none;
     overflow-wrap: normal;
     line-height: 1.08;
@@ -241,6 +248,6 @@
     text-wrap: balance;
   }
   .big.small {
-    font-size: 11cqh;
+    font-size: min(26cqmin, 22cqw);
   }
 </style>

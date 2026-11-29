@@ -94,17 +94,18 @@
     font-weight: 700;
   }
   /* Controls shared by every sheet. */
-  .sheet :global(.label) {
+  /* Not inside .live-preview: a face shown there keeps its own styles. */
+  .sheet :global(.label:not(.live-preview *)) {
     font-size: 0.875rem;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.7);
   }
-  .sheet :global(.group) {
+  .sheet :global(.group:not(.live-preview *)) {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
   }
-  .sheet :global(.segments) {
+  .sheet :global(.segments:not(.live-preview *)) {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
@@ -113,19 +114,19 @@
     border-radius: 0.9rem;
     background: rgba(255, 255, 255, 0.1);
   }
-  .sheet :global(.segments button) {
+  .sheet :global(.segments button:not(.live-preview *)) {
     height: 2.75rem;
     border-radius: 0.7rem;
     background: none;
     font-size: 0.9375rem;
     font-weight: 600;
   }
-  .sheet :global(.segments button[aria-pressed="true"]) {
+  .sheet :global(.segments button[aria-pressed="true"]:not(.live-preview *)) {
     background: #fff;
     color: #1c1c1e;
   }
-  .sheet :global(input[type="text"]),
-  .sheet :global(select) {
+  .sheet :global(input[type="text"]:not(.live-preview *)),
+  .sheet :global(select:not(.live-preview *)) {
     height: 2.75rem;
     padding: 0 0.9rem;
     border: 0;
@@ -138,11 +139,11 @@
   .sheet :global(input::placeholder) {
     color: rgba(255, 255, 255, 0.5);
   }
-  .sheet :global(.row) {
+  .sheet :global(.row:not(.live-preview *)) {
     display: flex;
     gap: 0.6rem;
   }
-  .sheet :global(.plain) {
+  .sheet :global(.plain:not(.live-preview *)) {
     flex: 1;
     height: 2.75rem;
     border-radius: 0.9rem;
@@ -150,25 +151,25 @@
     font-size: 0.9375rem;
     font-weight: 600;
   }
-  .sheet :global(.plain:disabled) {
+  .sheet :global(.plain:disabled:not(.live-preview *)) {
     opacity: 0.4;
   }
-  .sheet :global(.danger) {
+  .sheet :global(.danger:not(.live-preview *)) {
     color: #ff8a80;
   }
-  .sheet :global(.swatches) {
+  .sheet :global(.swatches:not(.live-preview *)) {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
   }
-  .sheet :global(.swatch) {
+  .sheet :global(.swatch:not(.live-preview *)) {
     width: 3rem;
     height: 3rem;
     border-radius: 50%;
     background: linear-gradient(160deg, var(--tint-light), var(--tint-deep));
     box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
   }
-  .sheet :global(.swatch[aria-pressed="true"]) {
+  .sheet :global(.swatch[aria-pressed="true"]:not(.live-preview *)) {
     box-shadow:
       0 0 0 3px rgba(18, 18, 28, 1),
       0 0 0 6px #fff;
