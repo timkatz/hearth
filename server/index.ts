@@ -1,0 +1,177 @@
+import { Hono } from "hono";
+import { createBunWebSocket, serveStatic } from "hono/bun";
+import { join } from "node:path";
+import { Layout } from "../shared/layout";
+import { ClientMessage, type Entity, type ServerMessage } from "../shared/protocol";
+import { artworks, COLLECTIONS } from "./art";
+import { createHaSource } from "./ha";
+import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX } from "./icloud";
+import { createMockSource } from "./mock";
+import type { EntitySource } from "./source";
+
+const port = Number(process.env.PORT ?? 8787);
+// layouts/default.json is the sample that matches the mock home. A real home's layout
+// names its own entities, so it lives in layouts/local.json, which is not committed
+// and is only used when connected to Home Assistant.
+const sampleLayoutPath = join(import.meta.dir, "..", "layouts", "default.json");
+const localLayoutPath = join(import.meta.dir, "..", "layouts", "local.json");
+const readLayoutPath = async () =>
+  source.mode === "live" && (await Bun.file(localLayoutPath).exists()) ? localLayoutPath : sampleLayoutPath;
+
+const { HA_URL, HA_TOKEN } = process.env;
+const source: EntitySource = HA_URL && HA_TOKEN ? await createHaSource(HA_URL, HA_TOKEN) : createMockSource();
+console.log(`hearth: ${source.mode === "live" ? `Home Assistant at ${HA_URL}` : "mock home (set HA_URL and HA_TOKEN for live)"}`);
+
+const app = new Hono();
+const { upgradeWebSocket, websocket } = createBunWebSocket();
+
+app.get("/api/layout", async (c) => c.json(Layout.parse(await Bun.file(await readLayoutPath()).json())));
+
+app.put("/api/layout", async (c) => {
+  const parsed = Layout.safeParse(await c.req.json());
+  if (!parsed.success) return c.json({ error: parsed.error.message }, 400);
+  // In mock mode edits go to the sample, so the mock keeps working; a live home gets its own file.
+  const target = source.mode === "live" ? localLayoutPath : sampleLayoutPath;
+  await Bun.write(target, JSON.stringify(parsed.data, null, 2) + "\n");
+  return c.json(parsed.data);
+});
+
+// Every entity, slimmed to what a picker needs.
+app.get("/api/entities", async (c) =>
+  c.json([...source.list().map((e) => ({ id: e.id, name: e.name, state: e.state })), ...(await icloudChoices())]),
+);
+
+// Signing in to iCloud. The password passes straight through to the helper, which keeps it in the keychain.
+app.get("/api/icloud/status", async (c) => c.json(await icloudStatus()));
+app.post("/api/icloud/:step{signin|code|signout}", async (c) => {
+  const result = await icloud<{ state: string }>(`/${c.req.param("step")}`, await c.req.json().catch(() => ({})));
+  return c.json(result ?? { state: "unreachable" });
+});
+
+// Today's energy, as Home Assistant's Energy dashboard counts it.
+app.get("/api/energy", async (c) => {
+  try {
+    return c.json(await source.energy());
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+});
+
+// A camera's picture (or, with ?live, its stream), relayed from Home Assistant.
+app.get("/api/camera", async (c) => {
+  try {
+    const upstream = await source.camera(c.req.query("entity") ?? "", c.req.query("live") !== undefined);
+    if (!upstream.ok || !upstream.body) return c.json({ error: `The camera answered ${upstream.status}` }, 502);
+    return new Response(upstream.body, {
+      headers: { "content-type": upstream.headers.get("content-type") ?? "image/jpeg", "cache-control": "no-store" },
+    });
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+});
+
+// Paintings for the Art face: the collections on offer, or the works in one of them.
+app.get("/api/art", async (c) => {
+  const collection = c.req.query("collection");
+  if (!collection) return c.json(Object.entries(COLLECTIONS).map(([id, { name }]) => ({ id, name })));
+  return c.json(await artworks(collection).catch(() => []));
+});
+
+// What a list or a calendar holds. Both fail soft: a widget shows "unavailable" rather than breaking the page.
+app.get("/api/list", async (c) => {
+  try {
+    const entity = c.req.query("entity") ?? "";
+    if (isIcloud(entity)) return c.json((await icloud(`/list?id=${encodeURIComponent(entity.slice(LIST_PREFIX.length))}`)) ?? []);
+    return c.json(await source.listItems(entity));
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+});
+
+app.get("/api/events", async (c) => {
+  try {
+    const entity = c.req.query("entity") ?? "";
+    const days = Number(c.req.query("days")) || 60;
+    if (entity === CALENDAR_ID) return c.json((await icloud(`/events?days=${days}`)) ?? []);
+    return c.json(await source.events(entity, days));
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+});
+
+// Tick an entry on a list on or off, wherever the list lives.
+app.post("/api/list/toggle", async (c) => {
+  const { entity, item, done } = (await c.req.json()) as { entity: string; item: string; done: boolean };
+  try {
+    if (isIcloud(entity)) {
+      const result = await icloud("/toggle", { id: item, done });
+      return result ? c.json({ ok: true }) : c.json({ error: "iCloud did not accept the change" }, 502);
+    }
+    await source.call("todo", "update_item", entity, { item, status: done ? "completed" : "needs_action" });
+    return c.json({ ok: true });
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+});
+
+// A numeric entity's readings over the last `hours` (default: since local midnight).
+app.get("/api/history", async (c) => {
+  const entity = c.req.query("entity");
+  if (!entity) return c.json({ error: "entity is required" }, 400);
+  const hours = Number(c.req.query("hours"));
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const since = Number.isFinite(hours) && hours > 0 ? Date.now() - hours * 3600_000 : midnight.getTime();
+  try {
+    return c.json(await source.history(entity, since));
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+  }
+});
+
+app.get(
+  "/ws",
+  upgradeWebSocket(() => {
+    let subscribed = new Set<string>();
+    let stop: (() => void) | undefined;
+    return {
+      onOpen(_event, ws) {
+        const send = (message: ServerMessage) => ws.send(JSON.stringify(message));
+        send({ type: "hello", mode: source.mode });
+        stop = source.onChange((changed) => {
+          const mine = changed.filter((e) => subscribed.has(e.id));
+          if (mine.length) send({ type: "entities", entities: mine });
+        });
+      },
+      async onMessage(event, ws) {
+        const send = (message: ServerMessage) => ws.send(JSON.stringify(message));
+        let message: ClientMessage;
+        try {
+          message = ClientMessage.parse(JSON.parse(String(event.data)));
+        } catch {
+          return; // not a message we understand; ignore it
+        }
+        if (message.type === "subscribe") {
+          subscribed = new Set(message.entities);
+          const known = message.entities.map((id) => source.get(id)).filter((e): e is Entity => !!e);
+          send({ type: "entities", entities: known });
+          return;
+        }
+        try {
+          await source.call(message.domain, message.service, message.entityId, message.data);
+          send({ type: "result", id: message.id, ok: true });
+        } catch (error) {
+          send({ type: "result", id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) });
+        }
+      },
+      onClose() {
+        stop?.();
+      },
+    };
+  }),
+);
+
+// The built web app (bun run build). In development Vite serves it instead and proxies here.
+app.use("/*", serveStatic({ root: "./dist" }));
+
+export default { port, fetch: app.fetch, websocket };

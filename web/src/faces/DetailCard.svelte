@@ -1,0 +1,443 @@
+<script lang="ts">
+  // The card that opens when a tile is held: everything the tile can't fit. Full controls,
+  // and what the device is reporting.
+  import type { CalendarEvent, HistoryPoint, ListItem } from "../../../shared/protocol";
+  import { updateWidget, widgetById } from "../lib/board.svelte";
+  import { brightnessPercent, num } from "../lib/format";
+  import { hold } from "../lib/hold";
+  import { home } from "../lib/home.svelte";
+  import Icon from "../lib/Icon.svelte";
+  import { remote } from "../lib/remote.svelte";
+  import { ui } from "../lib/ui.svelte";
+  import { CLOCK_STYLES, kindOf } from "../widgets/catalog";
+
+  let { id }: { id: string } = $props();
+  let widget = $derived(widgetById(id));
+  let kind = $derived(widget && kindOf(widget.type));
+  let entity = $derived(home.live(widget?.entity));
+  let title = $derived(widget?.name || home.name(widget?.entity) || kind?.name || "");
+  const pretty = (text: unknown) => String(text ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const call = (service: string, data?: Record<string, unknown>) => entity && home.call(entity.id, service, data);
+  const close = () => (ui.detail = null);
+
+  // Light
+  let brightness = $derived(entity?.state === "on" ? (brightnessPercent(entity) ?? 100) : 0);
+  // Climate
+  let target = $derived(num(entity?.attributes.temperature));
+  let modes = $derived(Array.isArray(entity?.attributes.hvac_modes) ? (entity.attributes.hvac_modes as string[]) : []);
+  // Fan
+  let speed = $derived(entity?.state === "on" ? (num(entity.attributes.percentage) ?? 100) : 0);
+  // Music
+  let volume = $derived(Math.round((num(entity?.attributes.volume_level) ?? 0) * 100));
+  // Lock and garage
+  let isLock = $derived(widget?.type === "lock");
+  let secure = $derived(entity?.state === (isLock ? "locked" : "closed"));
+
+  // Energy: the whole day, with the figures worth knowing.
+  const history = remote<HistoryPoint[]>(() => (widget?.type === "energy" && widget.entity ? `/api/history?entity=${encodeURIComponent(widget.entity)}` : null));
+  let points = $derived(Array.isArray(history.data) ? history.data : []);
+  let peak = $derived(points.reduce((max, p) => Math.max(max, p.v), 0));
+  let peakAt = $derived(points.find((p) => p.v === peak));
+  // Energy so far today: the area under the power curve, in the unit's hours (kW becomes kWh).
+  let total = $derived(points.slice(1).reduce((sum, p, i) => sum + ((p.v + points[i]!.v) / 2) * ((p.t - points[i]!.t) / 3600_000), 0));
+  let chart = $derived.by(() => {
+    if (points.length < 2 || peak <= 0) return null;
+    const midnight = new Date(points[0]!.t).setHours(0, 0, 0, 0);
+    const xy = points.map((p) => [((p.t - midnight) / 864e5) * 100, 100 - (p.v / peak) * 94] as const);
+    const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join("");
+    return { line, area: `${line}L${xy.at(-1)![0].toFixed(2)} 100L${xy[0]![0].toFixed(2)} 100Z` };
+  });
+  let unit = $derived(String(entity?.attributes.unit_of_measurement ?? ""));
+  const round = (n: number) => Math.round(n * 10) / 10;
+
+  // Calendar and list: everything, not just what fits on the tile.
+  const events = remote<CalendarEvent[]>(() => (widget?.type === "calendar" && widget.entity ? `/api/events?entity=${encodeURIComponent(widget.entity)}&days=180` : null));
+  const list = remote<ListItem[]>(
+    () => (widget?.type === "list" && widget.entity ? `/api/list?entity=${encodeURIComponent(widget.entity)}` : null),
+    () => home.get(widget?.entity)?.state,
+  );
+  function tick(item: ListItem) {
+    item.done = !item.done;
+    void fetch("/api/list/toggle", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ entity: widget?.entity, item: item.id, done: item.done }),
+    }).finally(() => setTimeout(list.reload, 900));
+  }
+  const day = (event: CalendarEvent) =>
+    new Date(event.allDay ? `${event.start.slice(0, 10)}T00:00` : event.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) +
+    (event.allDay ? "" : `, ${new Date(event.start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`);
+
+  /** The device's own readings, for the cards that have no special layout. */
+  let readings = $derived(
+    Object.entries(entity?.attributes ?? {})
+      .filter(([key, value]) => (typeof value === "number" || typeof value === "string") && !/friendly_name|icon|entity_picture|supported|token|access/.test(key))
+      .slice(0, 8),
+  );
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="scrim" onclick={close}></div>
+<div class="card" role="dialog" aria-label={title}>
+  <header>
+    {#if kind}<Icon name={kind.icon} size="2rem" />{/if}
+    <div class="titles">
+      <h2>{title}</h2>
+      <span>{entity ? pretty(entity.state) : widget?.entity ? "Unavailable" : (kind?.name ?? "")}</span>
+    </div>
+    <button class="done" onclick={close}>Done</button>
+  </header>
+
+  {#if widget?.type === "light" && entity}
+    <label class="slider">
+      <span>Brightness <b>{brightness}%</b></span>
+      <input type="range" min="0" max="100" value={brightness} style:--at="{brightness}%"
+        onchange={(e) => { const v = Number(e.currentTarget.value); v ? call("turn_on", { brightness: Math.round((v / 100) * 255) }) : call("turn_off"); }} />
+    </label>
+    <div class="row">
+      <button class="act" aria-pressed={entity.state === "on"} onclick={() => call("turn_on")}>On</button>
+      <button class="act" aria-pressed={entity.state !== "on"} onclick={() => call("turn_off")}>Off</button>
+    </div>
+  {:else if widget?.type === "climate" && entity}
+    <div class="stepper">
+      <button aria-label="Lower temperature" disabled={target === undefined} onclick={() => target !== undefined && call("set_temperature", { temperature: target - 1 })}><Icon name="minus" size="1.6rem" /></button>
+      <span class="big">{target === undefined ? "--" : Math.round(target)}°</span>
+      <button aria-label="Raise temperature" disabled={target === undefined} onclick={() => target !== undefined && call("set_temperature", { temperature: target + 1 })}><Icon name="plus" size="1.6rem" /></button>
+    </div>
+    {#if modes.length}
+      <div class="row wrap">
+        {#each modes as mode (mode)}
+          <button class="act" aria-pressed={entity.state === mode} onclick={() => call("set_hvac_mode", { hvac_mode: mode })}>{pretty(mode)}</button>
+        {/each}
+      </div>
+    {/if}
+    <dl>
+      <div><dt>Inside</dt><dd>{num(entity.attributes.current_temperature) === undefined ? "--" : `${Math.round(num(entity.attributes.current_temperature)!)}°`}</dd></div>
+      {#if num(entity.attributes.current_humidity) !== undefined}<div><dt>Humidity</dt><dd>{num(entity.attributes.current_humidity)}%</dd></div>{/if}
+      {#if entity.attributes.hvac_action}<div><dt>Now</dt><dd>{pretty(entity.attributes.hvac_action)}</dd></div>{/if}
+    </dl>
+  {:else if widget?.type === "fan" && entity}
+    <label class="slider">
+      <span>Speed <b>{Math.round(speed)}%</b></span>
+      <input type="range" min="0" max="100" step="5" value={speed} style:--at="{speed}%" onchange={(e) => call("set_percentage", { percentage: Number(e.currentTarget.value) })} />
+    </label>
+    <div class="row">
+      <button class="act" aria-pressed={entity.state === "on"} onclick={() => entity?.state !== "on" && call("toggle")}>On</button>
+      <button class="act" aria-pressed={entity.state !== "on"} onclick={() => entity?.state === "on" && call("toggle")}>Off</button>
+    </div>
+  {:else if widget?.type === "vacuum" && entity}
+    <div class="row">
+      <button class="act" onclick={() => call("start")}>Start</button>
+      <button class="act" onclick={() => call("pause")}>Pause</button>
+      <button class="act" onclick={() => call("return_to_base")}>Send home</button>
+    </div>
+    <dl>
+      {#if num(entity.attributes.battery_level) !== undefined}<div><dt>Battery</dt><dd>{num(entity.attributes.battery_level)}%</dd></div>{/if}
+      {#if entity.attributes.fan_speed}<div><dt>Suction</dt><dd>{pretty(entity.attributes.fan_speed)}</dd></div>{/if}
+    </dl>
+  {:else if (widget?.type === "lock" || widget?.type === "cover") && entity}
+    {#if secure}
+      <button class="act danger hold-fill" use:hold={{ ms: 900, onhold: () => call(isLock ? "unlock" : "open_cover") }}>
+        Hold to {isLock ? "unlock" : "open"}
+      </button>
+    {:else}
+      <button class="act" onclick={() => call(isLock ? "lock" : "close_cover")}>{isLock ? "Lock" : "Close"}</button>
+    {/if}
+  {:else if widget?.type === "media" && entity}
+    <div class="stepper">
+      <button aria-label="Previous track" onclick={() => call("media_previous_track")}><Icon name="previous" size="1.7rem" /></button>
+      <button class="play" aria-label={entity.state === "playing" ? "Pause" : "Play"} onclick={() => call("media_play_pause")}><Icon name={entity.state === "playing" ? "pause" : "play"} size="2.2rem" /></button>
+      <button aria-label="Next track" onclick={() => call("media_next_track")}><Icon name="next" size="1.7rem" /></button>
+    </div>
+    <label class="slider">
+      <span>Volume <b>{volume}%</b></span>
+      <input type="range" min="0" max="100" value={volume} style:--at="{volume}%" onchange={(e) => call("volume_set", { volume_level: Number(e.currentTarget.value) / 100 })} />
+    </label>
+    {#if entity.attributes.media_title}<dl><div><dt>Playing</dt><dd>{entity.attributes.media_title}</dd></div></dl>{/if}
+  {:else if widget?.type === "energy"}
+    <div class="now"><span class="big">{num(entity?.state) === undefined ? "--" : round(num(entity?.state)!)}</span><span>{unit} now</span></div>
+    {#if chart}
+      <svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d={chart.area} class="area" />
+        <path d={chart.line} class="line" vector-effect="non-scaling-stroke" />
+      </svg>
+      <div class="axis"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span></div>
+      <dl>
+        <div><dt>Peak today</dt><dd>{round(peak)} {unit}{peakAt ? ` at ${new Date(peakAt.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}</dd></div>
+        <div><dt>So far today</dt><dd>{round(total)} {unit}h</dd></div>
+      </dl>
+    {:else}
+      <p class="note">{history.failed ? "Today's history can't be read right now." : "No readings yet today."}</p>
+    {/if}
+  {:else if widget?.type === "camera" && widget.entity}
+    <!-- The stream is a run of pictures the browser draws as they arrive. -->
+    <img class="live" src="/api/camera?entity={encodeURIComponent(widget.entity)}&live" alt="{title} live view" />
+  {:else if widget?.type === "scene" && entity}
+    <button class="act" onclick={() => call("turn_on")}>Run scene</button>
+  {:else if widget?.type === "clock"}
+    <div class="row wrap">
+      {#each CLOCK_STYLES as style (style.id)}
+        <button class="act" aria-pressed={(widget.style ?? "analog") === style.id} onclick={() => updateWidget(id, { style: style.id })}>{style.name}</button>
+      {/each}
+    </div>
+    <button class="act" onclick={() => { close(); ui.standby = true; }}>Show standby clock</button>
+  {:else if widget?.type === "calendar"}
+    <ul class="rows">
+      {#each events.data ?? [] as event, i (i)}<li><b>{event.title}</b><span>{day(event)}</span></li>{/each}
+    </ul>
+    {#if !(events.data ?? []).length}<p class="note">{events.failed ? "This calendar can't be read right now." : "Nothing coming up."}</p>{/if}
+  {:else if widget?.type === "list"}
+    <ul class="rows">
+      {#each list.data ?? [] as item (item.id)}
+        <li><button class="check" class:done={item.done} aria-pressed={item.done} onclick={() => tick(item)}><i></i><span>{item.title}</span></button></li>
+      {/each}
+    </ul>
+    {#if !(list.data ?? []).length}<p class="note">{list.failed ? "This list can't be read right now." : "The list is empty."}</p>{/if}
+  {:else if entity}
+    <dl>{#each readings as [key, value] (key)}<div><dt>{pretty(key)}</dt><dd>{value}</dd></div>{/each}</dl>
+  {:else}
+    <p class="note">Home Assistant can't reach this device right now.</p>
+  {/if}
+</div>
+
+<style>
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    background: rgba(0, 0, 20, 0.5);
+  }
+  .card {
+    position: absolute;
+    z-index: 7;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: min(34rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow-y: auto;
+    padding: 1.5rem;
+    border-radius: 2.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    background: #1c1c26;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+      0 2rem 5rem rgba(0, 0, 0, 0.45);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .titles {
+    flex: 1;
+    min-width: 0;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .titles span,
+  .note,
+  dt,
+  .axis,
+  .rows span {
+    font-size: 0.9375rem;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .note {
+    margin: 0;
+  }
+  .done {
+    height: 2.75rem;
+    padding: 0 1.3rem;
+    border-radius: 999px;
+    background: #fff;
+    color: #1c1c1e;
+    font-weight: 700;
+  }
+  .row {
+    display: flex;
+    gap: 0.6rem;
+  }
+  .row.wrap {
+    flex-wrap: wrap;
+  }
+  .act {
+    position: relative;
+    overflow: hidden;
+    flex: 1;
+    min-width: 5.5rem;
+    min-height: 3.25rem;
+    padding: 0 1rem;
+    border-radius: 1.1rem;
+    background: rgba(255, 255, 255, 0.13);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .act[aria-pressed="true"] {
+    background: #fff;
+    color: #1c1c1e;
+  }
+  .act.danger {
+    background: rgba(255, 159, 10, 0.3);
+  }
+  /* A wide bar you can drag: filled up to the current value. */
+  .slider {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .slider b {
+    color: #fff;
+  }
+  input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3.5rem;
+    margin: 0;
+    border-radius: 1.2rem;
+    background: linear-gradient(90deg, #fff 0 var(--at, 0%), rgba(255, 255, 255, 0.16) var(--at, 0%) 100%);
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1px;
+    height: 3.5rem;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 1px;
+    height: 3.5rem;
+    border: 0;
+    background: none;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+  .stepper button {
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.13);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stepper button:disabled {
+    opacity: 0.35;
+  }
+  .stepper .play {
+    width: 4.75rem;
+    height: 4.75rem;
+    background: #fff;
+    color: #1c1c1e;
+  }
+  .big {
+    font-family: var(--font-rounded);
+    font-size: 5rem;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .now {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .live {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 1.2rem;
+    object-fit: cover;
+    background: #0d0f14;
+  }
+  .chart {
+    width: 100%;
+    height: 11rem;
+  }
+  .area {
+    fill: rgba(255, 214, 10, 0.3);
+  }
+  .line {
+    fill: none;
+    stroke: #ffd60a;
+    stroke-width: 2.5px;
+    stroke-linejoin: round;
+  }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -0.8rem;
+    font-size: 0.8125rem;
+  }
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.9rem 1rem;
+  }
+  dd {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .rows li {
+    min-height: 2.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 1.0625rem;
+  }
+  .rows li:last-child {
+    border-bottom: 0;
+  }
+  .check {
+    flex: 1;
+    min-height: 2.9rem;
+    padding: 0;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .check i {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  }
+  .check.done i {
+    background: #fff;
+    box-shadow: none;
+  }
+  .check.done span {
+    opacity: 0.55;
+    text-decoration: line-through;
+  }
+</style>

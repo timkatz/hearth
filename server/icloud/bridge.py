@@ -1,0 +1,229 @@
+"""Hearth's iCloud helper.
+
+Signs in to one Apple Account and serves its calendars and reminders to the Hearth
+server on this machine only. It exists because Hearth needs to ask for the two-factor
+code itself: the code Apple pushes to a trusted device is accepted by Apple's standard
+check, but Home Assistant's integration will not show a field to type it in.
+
+The password is kept in the system keychain, never in a file. The signed-in session
+(cookies and the trust token that avoids a code on every start) is kept under .cache.
+
+Run it with:  bun run icloud
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import threading
+from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from pyicloud import PyiCloudService
+from pyicloud.exceptions import PyiCloudFailedLoginException
+from pyicloud.utils import delete_password_in_keyring, store_password_in_keyring
+
+HOST = "127.0.0.1"  # never reachable from another machine
+PORT = int(os.environ.get("ICLOUD_BRIDGE_PORT", "8790"))
+STATE_DIR = Path(__file__).resolve().parents[2] / ".cache" / "icloud"
+ACCOUNT_FILE = STATE_DIR / "account.json"  # which account to resume; no secrets
+TOKEN_FILE = STATE_DIR / "token"  # shared with the Hearth server so only it can call us
+
+lock = threading.Lock()  # the Apple library is not safe to call from two requests at once
+api: PyiCloudService | None = None
+account: str | None = None
+
+
+def signed_in() -> bool:
+    return api is not None and not api.requires_2fa and not api.requires_2sa
+
+
+def masked(email: str | None) -> str | None:
+    """k•••@gmail.com: enough to recognise the account without displaying it in full."""
+    if not email or "@" not in email:
+        return email
+    name, domain = email.split("@", 1)
+    return f"{name[:1]}•••@{domain}"
+
+
+def status() -> dict:
+    return {"running": True, "signedIn": signed_in(), "needsCode": api is not None and not signed_in(), "account": masked(account)}
+
+
+def resume() -> None:
+    """Pick up the last account from its saved session and keychain password, if both still work."""
+    global api, account
+    if not ACCOUNT_FILE.exists():
+        return
+    try:
+        saved = json.loads(ACCOUNT_FILE.read_text())["account"]
+        api = PyiCloudService(saved, cookie_directory=str(STATE_DIR), with_family=False)
+        account = saved
+    except Exception as error:  # no stored password, expired session, Apple unreachable
+        print(f"icloud: could not resume the saved session ({type(error).__name__}); sign in again from Hearth")
+        api = None
+
+
+def sign_in(email: str, password: str) -> dict:
+    global api, account
+    try:
+        api = PyiCloudService(email, password, cookie_directory=str(STATE_DIR), with_family=False)
+    except PyiCloudFailedLoginException:
+        api = None
+        return {"state": "bad_password"}
+    account = email
+    ACCOUNT_FILE.write_text(json.dumps({"account": email}))
+    store_password_in_keyring(email, password)
+    if api.requires_2fa:
+        # Accounts that need a code requested (a text message, say) get one; for accounts
+        # where Apple has already pushed a code to a trusted device this does nothing useful,
+        # and that is fine: the code on the device is the one to type.
+        try:
+            api.request_2fa_code()
+        except Exception as error:
+            print(f"icloud: requesting a code failed ({type(error).__name__}); a code shown on a trusted device still works")
+        return {"state": "needs_code"}
+    return {"state": "ok"}
+
+
+def enter_code(code: str) -> dict:
+    if api is None:
+        return {"state": "signed_out"}
+    if not api.validate_2fa_code(code):
+        return {"state": "wrong_code"}
+    if not api.is_trusted_session:
+        api.trust_session()  # so the next start doesn't ask for a code again
+    return {"state": "ok"}
+
+
+def sign_out() -> dict:
+    global api, account
+    if api is not None:
+        try:
+            api.logout()
+        except Exception as error:
+            print(f"icloud: sign-out request failed ({type(error).__name__}); clearing the local session anyway")
+    if account:
+        try:
+            delete_password_in_keyring(account)
+        except Exception:
+            pass  # nothing stored
+    ACCOUNT_FILE.unlink(missing_ok=True)
+    api, account = None, None
+    return {"state": "ok"}
+
+
+def lists() -> list[dict]:
+    return [{"id": l.id, "title": l.title, "count": l.count} for l in api.reminders.lists() if not l.is_group and not l.deleted]
+
+
+def list_items(list_id: str) -> list[dict]:
+    result = api.reminders.list_reminders(list_id=list_id, include_completed=False)
+    return [{"id": r.id, "title": r.title, "done": r.completed} for r in result.reminders if not r.deleted]
+
+
+def toggle(reminder_id: str, done: bool) -> dict:
+    reminder = api.reminders.get(reminder_id)
+    reminder.completed = done
+    api.reminders.update(reminder)
+    return {"state": "ok"}
+
+
+def apple_date(value) -> datetime | None:
+    """Apple sends dates as [yyyymmdd, year, month, day, hour, minute, ...]."""
+    if isinstance(value, (list, tuple)) and len(value) >= 6:
+        return datetime(int(value[1]), int(value[2]), int(value[3]), int(value[4]), int(value[5]))
+    return None
+
+
+def events(days: int) -> list[dict]:
+    start = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    found = []
+    for event in api.calendar.get_events(from_dt=start, to_dt=start + timedelta(days=days)):
+        when = apple_date(event.get("localStartDate")) or apple_date(event.get("startDate"))
+        if when is None or when < start:
+            continue
+        all_day = bool(event.get("allDay"))
+        found.append({"title": event.get("title") or "Untitled", "start": when.date().isoformat() if all_day else when.isoformat(), "allDay": all_day})
+    return sorted(found, key=lambda e: e["start"])
+
+
+def overview() -> dict:
+    """What the account holds, by name and count only: for working out why something is missing."""
+    start = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    raw = api.calendar.get_events(from_dt=start, to_dt=start + timedelta(days=365))
+    return {
+        "calendars": [str(c.get("title")) for c in api.calendar.get_calendars()],
+        "eventsFromApple": len(raw),
+        "eventsShown": len(events(365)),
+        "lists": [{"title": l.title, "count": l.count, "group": l.is_group} for l in api.reminders.lists()],
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_args) -> None:  # requests carry a password once; keep them out of the terminal
+        pass
+
+    def reply(self, body, code: int = 200) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def handle_request(self, method: str) -> None:
+        if not secrets.compare_digest(self.headers.get("x-hearth-token", ""), TOKEN):
+            return self.reply({"error": "not allowed"}, 403)
+        url = urlparse(self.path)
+        query = {key: values[0] for key, values in parse_qs(url.query).items()}
+        body = {}
+        if method == "POST":
+            body = json.loads(self.rfile.read(int(self.headers.get("content-length", "0"))) or b"{}")
+        route = f"{method} {url.path}"
+        try:
+            with lock:
+                if route == "GET /status":
+                    return self.reply(status())
+                if route == "POST /signin":
+                    return self.reply(sign_in(str(body.get("email", "")).strip(), str(body.get("password", ""))))
+                if route == "POST /code":
+                    return self.reply(enter_code(str(body.get("code", "")).strip()))
+                if route == "POST /signout":
+                    return self.reply(sign_out())
+                if not signed_in():
+                    return self.reply({"error": "not signed in"}, 409)
+                if route == "GET /lists":
+                    return self.reply(lists())
+                if route == "GET /list":
+                    return self.reply(list_items(query.get("id", "")))
+                if route == "POST /toggle":
+                    return self.reply(toggle(str(body.get("id", "")), bool(body.get("done"))))
+                if route == "GET /overview":
+                    return self.reply(overview())
+                if route == "GET /events":
+                    return self.reply(events(int(query.get("days", "60"))))
+            self.reply({"error": "no such route"}, 404)
+        except Exception as error:
+            # The message can quote Apple's response, so only the kind of error leaves this process.
+            print(f"icloud: {route} failed: {type(error).__name__}: {error}")
+            self.reply({"error": type(error).__name__}, 502)
+
+    def do_GET(self) -> None:  # noqa: N802 - name required by http.server
+        self.handle_request("GET")
+
+    def do_POST(self) -> None:  # noqa: N802
+        self.handle_request("POST")
+
+
+if __name__ == "__main__":
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    TOKEN = secrets.token_urlsafe(32)
+    TOKEN_FILE.write_text(TOKEN)
+    TOKEN_FILE.chmod(0o600)
+    resume()
+    print(f"icloud: helper listening on {HOST}:{PORT} ({'signed in as ' + str(masked(account)) if signed_in() else 'not signed in'})")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

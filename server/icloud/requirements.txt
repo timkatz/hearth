@@ -1,0 +1,2 @@
+# The same Apple library and version Home Assistant 2026.11 uses.
+pyicloud==2026.10.1

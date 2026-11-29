@@ -1,0 +1,48 @@
+<script lang="ts">
+  // A camera: a fresh picture every few seconds on the tile. Hold it for the live view.
+  import type { Widget } from "../../../shared/layout";
+  import { clock } from "../lib/clock.svelte";
+  import { home } from "../lib/home.svelte";
+
+  let { widget }: { widget: Widget } = $props();
+  const REFRESH_SECONDS = 5;
+  let camera = $derived(home.live(widget.entity));
+  // A new address every few seconds makes the browser fetch a new picture.
+  let tick = $derived(Math.floor(clock.now.getTime() / (REFRESH_SECONDS * 1000)));
+  let failed = $state(false);
+  let src = $derived(widget.entity ? `/api/camera?entity=${encodeURIComponent(widget.entity)}&t=${tick}` : "");
+</script>
+
+<section class="tile" aria-label="Camera">
+  {#if camera && !failed}
+    <img {src} alt="{widget.name || home.name(widget.entity)} camera" onerror={() => (failed = true)} />
+  {/if}
+  <span class="name">{widget.name || home.name(widget.entity)}</span>
+  {#if !camera || failed}<span class="tile-state">{camera ? "No picture right now" : "Unavailable"}</span>{/if}
+</section>
+
+<style>
+  .tile {
+    padding: 0;
+    background: #0d0f14;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .name {
+    position: absolute;
+    left: 0.9rem;
+    bottom: 0.75rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.5);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+</style>

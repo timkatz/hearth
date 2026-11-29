@@ -1,0 +1,176 @@
+{
+  "faces": [
+    {
+      "id": "home",
+      "name": "Home",
+      "tint": "periwinkle",
+      "pattern": "silk",
+      "columns": 6,
+      "rows": 4,
+      "widgets": [
+        {
+          "id": "climate",
+          "type": "climate",
+          "col": 1,
+          "row": 1,
+          "w": 2,
+          "h": 2,
+          "entity": "climate.downstairs"
+        },
+        {
+          "id": "clock",
+          "type": "clock",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1
+        },
+        {
+          "id": "living",
+          "type": "light",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "light.living_room"
+        },
+        {
+          "id": "kitchen",
+          "type": "light",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "light.kitchen"
+        },
+        {
+          "id": "bedroom",
+          "type": "light",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "light.bedroom"
+        },
+        {
+          "id": "front-door",
+          "type": "lock",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "lock.front_door"
+        },
+        {
+          "id": "garage",
+          "type": "cover",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "cover.garage_door"
+        },
+        {
+          "id": "media",
+          "type": "media",
+          "col": 1,
+          "row": 1,
+          "w": 2,
+          "h": 1,
+          "entity": "media_player.kitchen"
+        },
+        {
+          "id": "energy",
+          "type": "energy",
+          "col": 1,
+          "row": 1,
+          "w": 2,
+          "h": 2,
+          "entity": "sensor.solar_power",
+          "name": "Solar"
+        },
+        {
+          "id": "groceries",
+          "type": "list",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 2,
+          "entity": "todo.groceries"
+        },
+        {
+          "id": "vacuum",
+          "type": "vacuum",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "vacuum.robot"
+        },
+        {
+          "id": "fan",
+          "type": "fan",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "fan.purifier"
+        },
+        {
+          "id": "morning",
+          "type": "scene",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "scene.morning"
+        },
+        {
+          "id": "calendar",
+          "type": "calendar",
+          "col": 1,
+          "row": 1,
+          "w": 2,
+          "h": 1,
+          "entity": "calendar.family"
+        },
+        {
+          "id": "goodnight",
+          "type": "scene",
+          "col": 1,
+          "row": 1,
+          "w": 1,
+          "h": 1,
+          "entity": "scene.goodnight"
+        }
+      ]
+    }
+  ],
+  "context": {
+    "weather": "weather.home",
+    "sun": "sun.sun",
+    "calendar": "calendar.family",
+    "climate": "climate.downstairs",
+    "solarPower": "sensor.solar_power",
+    "media": "media_player.kitchen",
+    "people": [
+      "person.alex",
+      "person.sam",
+      "person.jo"
+    ],
+    "locks": [
+      "lock.front_door"
+    ],
+    "lights": [
+      "light.living_room",
+      "light.kitchen",
+      "light.bedroom"
+    ]
+  },
+  "standby": {
+    "active": "digital",
+    "idleSeconds": 60,
+    "hide": [],
+    "art": "vangogh"
+  }
+}
