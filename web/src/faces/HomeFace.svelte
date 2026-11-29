@@ -106,6 +106,32 @@
     lifted = false;
   }
 
+  // Editing: drag the corner grip to resize a tile, a grid cell at a time.
+  const MAX_ROWS_TALL = 3;
+  let resizing = $state<{ id: string; x: number; y: number; w: number; h: number; unitX: number; unitY: number } | null>(null);
+  function resizeStart(event: PointerEvent, widget: { id: string; w: number; h: number }) {
+    const cell = (event.currentTarget as HTMLElement).closest<HTMLElement>(".cell");
+    if (!cell || !grid) return;
+    event.stopPropagation();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    // one cell plus one gap: how far the pointer travels to add or drop a cell
+    const unitX = (cell.offsetWidth - gap * (widget.w - 1)) / widget.w + gap;
+    const unitY = (cell.offsetHeight - gap * (widget.h - 1)) / widget.h + gap;
+    resizing = { id: widget.id, x: event.clientX, y: event.clientY, w: widget.w, h: widget.h, unitX, unitY };
+  }
+  function resizeMove(event: PointerEvent) {
+    const widget = resizing && board.layout?.faces[0]?.widgets.find((w) => w.id === resizing!.id);
+    if (!resizing || !widget) return;
+    const columns = board.layout?.faces[0]?.columns ?? 6;
+    widget.w = Math.min(columns, Math.max(1, Math.round(resizing.w + (event.clientX - resizing.x) / resizing.unitX)));
+    widget.h = Math.min(MAX_ROWS_TALL, Math.max(1, Math.round(resizing.h + (event.clientY - resizing.y) / resizing.unitY)));
+  }
+  function resizeEnd() {
+    if (resizing) void saveBoard();
+    resizing = null;
+  }
+
   // Shown once, so the way into editing isn't a secret.
   const HINT_KEY = "hearth:edit-hint-seen";
   let hint = $state(false);
@@ -184,6 +210,18 @@
               onpointercancel={() => (dragging = null)}
               onkeydown={(event) => event.key === "Enter" && (ui.sheet = { kind: "widget", id: widget.id })}
             ></button>
+            <button
+              class="grip"
+              class:active={resizing?.id === widget.id}
+              aria-label="Resize {label(widget)}"
+              onpointerdown={(event) => resizeStart(event, widget)}
+              onpointermove={resizeMove}
+              onpointerup={resizeEnd}
+              onpointercancel={resizeEnd}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10v8a2 2 0 0 1-2 2h-8" /><path d="M20 15v3a2 2 0 0 1-2 2h-3" opacity="0.55" /></svg>
+            </button>
+            {#if resizing?.id === widget.id}<span class="size">{widget.w} × {widget.h}</span>{/if}
             <button class="remove" aria-label="Remove {label(widget)}" onclick={() => removeWidget(widget.id)}>
               <Icon name="minus" size="1rem" />
             </button>
@@ -294,6 +332,57 @@
     font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* The corner you drag to resize: a mouse shows the diagonal arrows over it. */
+  .grip {
+    position: absolute;
+    z-index: 3;
+    right: -0.35rem;
+    bottom: -0.35rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    background: none;
+    cursor: nwse-resize;
+    touch-action: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+  .grip svg {
+    width: 1.7rem;
+    height: 1.7rem;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0.1rem 0.25rem rgba(0, 0, 30, 0.5));
+    transition: transform 140ms ease;
+  }
+  .grip:hover svg,
+  .grip.active svg {
+    transform: scale(1.18);
+    stroke: var(--blue);
+  }
+  .size {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0.3rem 0.7rem;
+    border-radius: 0.6rem;
+    background: rgba(10, 10, 20, 0.82);
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .handle {
+    cursor: grab;
+  }
+  .handle:active {
+    cursor: grabbing;
   }
   .handle.chosen {
     box-shadow: 0 0 0 4px #fff;

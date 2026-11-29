@@ -31,7 +31,7 @@
   const stars = Array.from({ length: 40 }, (_, i) => ({ x: (i * 43) % 100, y: (i * 29) % 62, delay: ((i * 37) % 50) / 10 }));
 </script>
 
-<div class="sb {sky} look-{o.look ?? 'sky'}" class:still={o.motion === "still"} class:dark-sky={night}>
+<div class="sb {sky} look-{o.look ?? 'sky'}" class:still={o.motion === "still"} class:dark-sky={night} data-part="Sky">
   {#if (o.look ?? "sky") === "sky"}
     {#if night || sky === "storm"}
       {#each stars as star, i (i)}<b class="star" style:left="{star.x}%" style:top="{star.y}%" style:animation-delay="{star.delay}s"></b>{/each}
@@ -53,7 +53,7 @@
     <span class="place">{weather?.name ?? "Weather"}</span>
     {#if o.big !== "time"}<span class="time">{timeText(now)}</span>{/if}
   </div>
-  <div class="temp" class:long={o.big === "time"}>{big}</div>
+  <div class="temp" class:long={o.big === "time"} data-part="Number">{big}</div>
   <div class="row">
     <span><b>{o.preview && o.preview !== "live" ? conditionText({ state } as never) : s.condition || (weather ? "" : "No weather source")}</b></span>
     {#if o.big !== "outside" && o.big !== undefined && s.temperature}<span><b>{s.temperature}</b> Outside</span>{/if}
@@ -62,7 +62,7 @@
     {#if s.inside && o.big !== "inside"}<span><b>{s.inside}</b> Inside</span>{/if}
   </div>
   {#if o.ground !== "none" && (o.look ?? "sky") === "sky"}
-    <svg class="hills" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="hills" data-part="Ground" viewBox="0 0 160 30" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 14C30 2 50 8 80 14S130 0 160 10V30H0Z" />
       <path d="M0 22C40 10 70 24 100 17S140 14 160 20V30H0Z" />
     </svg>

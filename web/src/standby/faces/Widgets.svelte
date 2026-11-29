@@ -43,7 +43,7 @@
   }
 </script>
 
-<div class="sb" class:tinted={context.tinted} class:black={context.options?.ground === "black"} class:editing={!!edit}>
+<div class="sb" class:tinted={context.tinted} class:black={context.options?.ground === "black"} class:editing={!!edit} data-part="Layout">
   <div class="grid layout-{layout}">
     {#each shown as slot, i (i)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->

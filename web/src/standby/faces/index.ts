@@ -30,39 +30,41 @@ export interface FaceChoice {
   values: { id: string; name: string }[];
   /** The value used until one is chosen. */
   initial: string;
+  /** The part of the face it changes. Parts are what you tap on the preview to edit. */
+  part: string;
 }
 
 const pick = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name }));
 
 const ART_CHOICES: FaceChoice[] = [
-  { id: "frame", name: "Frame", values: pick("None", "Black", "White", "Oak", "Walnut", "Gold"), initial: "none" },
-  { id: "mat", name: "Mat", values: pick("None", "Narrow", "Medium", "Wide"), initial: "none" },
-  { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white" },
-  { id: "wall", name: "Wall", values: pick("Picture", "Dark", "Light", "Color", "Black"), initial: "picture" },
-  { id: "label", name: "Label", values: pick("Title and painter", "Hidden"), initial: "title-and-painter" },
-  { id: "corner", name: "Corner", values: pick("Clock", "Clock and date", "Clock and weather", "Weather", "Next event", "Nothing"), initial: "clock" },
-  { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min" },
+  { id: "frame", name: "Frame", values: pick("None", "Black", "White", "Oak", "Walnut", "Gold"), initial: "none", part: "Picture" },
+  { id: "mat", name: "Mat", values: pick("None", "Narrow", "Medium", "Wide"), initial: "none", part: "Picture" },
+  { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white", part: "Picture" },
+  { id: "wall", name: "Wall", values: pick("Picture", "Dark", "Light", "Color", "Black"), initial: "picture", part: "Wall" },
+  { id: "label", name: "Label", values: pick("Title and painter", "Hidden"), initial: "title-and-painter", part: "Label" },
+  { id: "corner", name: "Corner", values: pick("Clock", "Clock and date", "Clock and weather", "Weather", "Next event", "Nothing"), initial: "clock", part: "Corner" },
+  { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min", part: "Picture" },
 ];
 
 const LANDSCAPE_CHOICES: FaceChoice[] = [
-  { id: "scene", name: "Scene", values: pick("Hills", "Mountains", "Dunes", "Ocean", "Forest", "City"), initial: "hills" },
-  { id: "style", name: "Art style", values: pick("Soft", "Poster", "Ink", "Synthwave", "Color"), initial: "soft" },
-  { id: "sky", name: "Sky", values: pick("Follows the day", "Dawn", "Day", "Dusk", "Night"), initial: "follows-the-day" },
-  { id: "clock", name: "Clock", values: pick("Corner", "Centre", "Small", "Hidden"), initial: "corner" },
-  { id: "extra", name: "Under the clock", values: pick("Date", "Weather", "Next event", "Nothing"), initial: "date" },
+  { id: "scene", name: "Scene", values: pick("Hills", "Mountains", "Dunes", "Ocean", "Forest", "City"), initial: "hills", part: "Scene" },
+  { id: "style", name: "Art style", values: pick("Soft", "Poster", "Ink", "Synthwave", "Color"), initial: "soft", part: "Scene" },
+  { id: "sky", name: "Sky", values: pick("Follows the day", "Dawn", "Day", "Dusk", "Night"), initial: "follows-the-day", part: "Sky" },
+  { id: "clock", name: "Clock", values: pick("Corner", "Centre", "Small", "Hidden"), initial: "corner", part: "Clock" },
+  { id: "extra", name: "Under the clock", values: pick("Date", "Weather", "Next event", "Nothing"), initial: "date", part: "Clock" },
 ];
 
 const WEATHER_CHOICES: FaceChoice[] = [
-  { id: "look", name: "Look", values: pick("Sky", "Minimal", "Night glass"), initial: "sky" },
-  { id: "motion", name: "Motion", values: pick("Animated", "Still"), initial: "animated" },
-  { id: "big", name: "Large number", values: pick("Outside", "Inside", "Time"), initial: "outside" },
-  { id: "ground", name: "Ground", values: pick("Hills", "None"), initial: "hills" },
-  { id: "preview", name: "Try a sky", values: pick("Live", "Sunny", "Cloudy", "Rain", "Storm", "Snow", "Fog", "Night"), initial: "live" },
+  { id: "look", name: "Look", values: pick("Sky", "Minimal", "Night glass"), initial: "sky", part: "Sky" },
+  { id: "motion", name: "Motion", values: pick("Animated", "Still"), initial: "animated", part: "Sky" },
+  { id: "big", name: "Large number", values: pick("Outside", "Inside", "Time"), initial: "outside", part: "Number" },
+  { id: "ground", name: "Ground", values: pick("Hills", "None"), initial: "hills", part: "Ground" },
+  { id: "preview", name: "Try a sky", values: pick("Live", "Sunny", "Cloudy", "Rain", "Storm", "Snow", "Fog", "Night"), initial: "live", part: "Sky" },
 ];
 
 const WIDGET_CHOICES: FaceChoice[] = [
-  { id: "layout", name: "Layout", values: pick("Four", "Three", "Two"), initial: "four" },
-  { id: "ground", name: "Background", values: pick("Color", "Black"), initial: "color" },
+  { id: "layout", name: "Layout", values: pick("Four", "Three", "Two"), initial: "four", part: "Layout" },
+  { id: "ground", name: "Background", values: pick("Color", "Black"), initial: "color", part: "Layout" },
 ];
 
 export interface StandbyFace {

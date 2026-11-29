@@ -26,6 +26,12 @@
         </span>
       </span>
     </div>
+    <!-- Shown when the tile is large enough to have a middle. -->
+    <dl class="facts">
+      {#if weather.attributes.apparent_temperature !== undefined}<div><dt>Feels like</dt><dd>{degrees(weather.attributes.apparent_temperature)}</dd></div>{/if}
+      {#if weather.attributes.humidity !== undefined}<div><dt>Humidity</dt><dd>{Math.round(Number(weather.attributes.humidity))}%</dd></div>{/if}
+      {#if weather.attributes.wind_speed !== undefined}<div><dt>Wind</dt><dd>{Math.round(Number(weather.attributes.wind_speed))} {weather.attributes.wind_speed_unit ?? ""}</dd></div>{/if}
+    </dl>
     {#if days.length}
       <ul>
         {#each days.slice(1) as day, i (day.date)}
@@ -99,6 +105,39 @@
   .day,
   .lo {
     color: var(--ink-2);
+  }
+  .facts {
+    display: none;
+    margin: 0;
+  }
+  /* Large: the reading grows, and what it feels like, the humidity and the wind fill the middle. */
+  @container (min-width: 16.01rem) and (min-height: 14rem) {
+    .now :global(svg) {
+      width: 4rem;
+      height: 4rem;
+    }
+    .temp {
+      font-size: 4.6rem;
+    }
+    .facts {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.7rem 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .facts dt {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .facts dd {
+      margin: 0;
+      font-family: var(--font-rounded);
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
   }
   /* One row high: now on the left, the next few days in a line on the right. */
   @container (max-height: 12rem) {

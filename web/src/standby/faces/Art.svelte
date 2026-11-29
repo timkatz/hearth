@@ -32,19 +32,19 @@
   let work = $derived(list.length ? list[Math.floor(now.getTime() / changeEveryMs) % list.length] : undefined);
 </script>
 
-<div class="sb wall-{wall}">
+<div class="sb wall-{wall}" data-part="Wall">
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
     <div class="hang" class:labelled={o.label !== "hidden" || corner !== "nothing"}>
-      <div class="frame frame-{frame}">
+      <div class="frame frame-{frame}" data-part="Picture">
         <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
           <img class="work" src={work.image} alt="{work.title} by {work.artist}" />
         </div>
       </div>
     </div>
     {#if o.label !== "hidden"}
-      <div class="caption">
+      <div class="caption" data-part="Label">
         <b>{work.title}</b>
         <span>{work.artist}{work.date ? `, ${work.date}` : ""}</span>
       </div>
@@ -53,7 +53,7 @@
     <div class="empty">{works.failed ? "The art collection can't be reached right now." : "Hanging the first painting…"}</div>
   {/if}
   {#if corner !== "nothing"}
-    <div class="corner">
+    <div class="corner" data-part="Corner">
       {#if corner.startsWith("clock")}<div class="time">{timeText(now)}</div>{/if}
       {#if corner === "clock-and-date"}<div class="sub">{now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>{/if}
       {#if corner === "clock-and-weather"}<div class="sub">{s.temperature ? `${s.temperature} ${s.condition ?? ""}` : "Weather not set up"}</div>{/if}

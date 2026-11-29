@@ -56,14 +56,53 @@
     const hide = look.hide.includes(fact) ? look.hide.filter((f) => f !== fact) : [...look.hide, fact];
     setFaceOption(face.id, { hide });
   }
+
+  // The editor is the same for every face: its parts are tabs, and tapping a part on the
+  // preview opens that part's tab. A face marks its parts with data-part.
+  let tabs = $derived([
+    ...(face.slots ? ["Widgets"] : []),
+    ...new Set((face.choices ?? []).map((c) => c.part)),
+    ...(face.art ? ["Paintings"] : []),
+    ...(face.facts?.length ? ["Shows"] : []),
+    ...(face.color ? ["Color"] : []),
+    ...(face.font ? ["Typeface"] : []),
+  ]);
+  let chosenTab = $state<string | null>(null);
+  let tab = $derived(chosenTab && tabs.includes(chosenTab) ? chosenTab : tabs[0]);
+  let preview = $state<HTMLElement>();
+  function tapPreview(event: MouseEvent) {
+    const part = (event.target as HTMLElement).closest<HTMLElement>("[data-part]")?.dataset.part;
+    if (!part || !tabs.includes(part)) return;
+    // on the Widgets face a tap inside the grid picks a slot, which is the Widgets tab
+    chosenTab = face.slots && (event.target as HTMLElement).closest("[data-slot]") ? "Widgets" : part;
+  }
+  // Outline the part being edited. The face redraws every second, so this is reapplied with it.
+  $effect(() => {
+    void clock.now;
+    const current = tab;
+    for (const element of preview?.querySelectorAll<HTMLElement>("[data-part]") ?? []) {
+      element.classList.toggle("part-chosen", element.dataset.part === current);
+    }
+  });
 </script>
 
 <Sheet title={face.name} onclose={() => (ui.sheet = null)} wide>
   <div class="layout">
-    <div class="preview live-preview" class:touch={!!face.slots}><div class="full"><FaceView {face} now={clock.now} {context} editing={face.slots ? editing : undefined} /></div></div>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="preview live-preview touch" bind:this={preview} onclick={tapPreview}>
+      <div class="full"><FaceView {face} now={clock.now} {context} editing={face.slots && tab === "Widgets" ? editing : undefined} /></div>
+    </div>
 
     <div class="options">
-      {#if face.slots}
+      {#if tabs.length > 1}
+        <div class="tabs" role="tablist">
+          {#each tabs as name (name)}
+            <button role="tab" aria-selected={tab === name} onclick={() => (chosenTab = name)}>{name}</button>
+          {/each}
+        </div>
+      {/if}
+
+      {#if tab === "Widgets" && face.slots}
         <div class="group">
           <span class="label">{selected === null ? "Widgets" : face.slots.names[selected]}</span>
           <div class="kinds">
@@ -84,7 +123,7 @@
         </div>
       {/if}
 
-      {#each face.choices ?? [] as choice (choice.id)}
+      {#each (face.choices ?? []).filter((c) => c.part === tab) as choice (choice.id)}
         <div class="group">
           <span class="label">{choice.name}</span>
           <div class="segments wrap small">
@@ -95,9 +134,8 @@
         </div>
       {/each}
 
-      {#if face.color}
+      {#if tab === "Color" && face.color}
         <div class="group">
-          <span class="label">Color</span>
           <div class="swatches">
             <button class="match" aria-pressed={!look.own.tint} onclick={() => setFaceOption(face.id, { tint: null })}>{face.ownPalette ? "Original" : "Match Home"}</button>
             {#each TINTS as tint (tint.id)}
@@ -113,9 +151,8 @@
         </div>
       {/if}
 
-      {#if face.font}
+      {#if tab === "Typeface" && face.font}
         <div class="group">
-          <span class="label">Typeface</span>
           <div class="fonts">
             <button aria-pressed={!look.own.font} onclick={() => setFaceOption(face.id, { font: null })}>
               <span class="sample">12</span>Original
@@ -129,9 +166,8 @@
         </div>
       {/if}
 
-      {#if face.facts?.length}
+      {#if tab === "Shows" && face.facts?.length}
         <div class="group">
-          <span class="label">Shows</span>
           <div class="facts">
             {#each face.facts as fact (fact)}
               <button class="fact" role="switch" aria-checked={!look.hide.includes(fact)} onclick={() => toggle(fact)}>
@@ -143,9 +179,8 @@
         </div>
       {/if}
 
-      {#if face.art}
+      {#if tab === "Paintings" && face.art}
         <div class="group">
-          <span class="label">Paintings</span>
           <div class="segments wrap">
             {#each collections.data ?? [] as collection (collection.id)}
               <button aria-pressed={look.art === collection.id} onclick={() => setFaceOption(face.id, { art: collection.id })}>{collection.name}</button>
@@ -154,6 +189,9 @@
         </div>
       {/if}
 
+      {#if tabs.length > 1 && preview}
+        <span class="hint">Tap a part of the face to edit it.</span>
+      {/if}
       {#if nothing}
         <p class="none">This face has a fixed look. There is nothing to change on it yet.</p>
       {/if}
@@ -212,6 +250,37 @@
   .preview.touch .full {
     pointer-events: auto;
   }
+  /* The face's parts, as tabs. Tapping a part on the preview chooses its tab. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-bottom: 0.2rem;
+  }
+  .tabs button {
+    height: 2.4rem;
+    padding: 0 0.95rem;
+    border-radius: 0.7rem;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .tabs button[aria-selected="true"] {
+    background: var(--blue);
+    color: #fff;
+  }
+  /* On the preview, every part can be tapped, and the one being edited is outlined. */
+  .preview :global([data-part]) {
+    cursor: pointer;
+  }
+  .preview :global(.part-chosen) {
+    outline: 0.7cqh solid var(--blue);
+    outline-offset: -0.7cqh;
+  }
+  .preview :global(.part-chosen:not(.sb)) {
+    outline-offset: 0.8cqh;
+    border-radius: 1.2cqh;
+  }
   .kinds {
     display: flex;
     flex-wrap: wrap;
@@ -234,7 +303,7 @@
     font-size: 0.8125rem;
     color: rgba(255, 255, 255, 0.55);
   }
-  .segments.wrap.small {
+  .options .segments.wrap.small {
     grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
   }
   .match {
@@ -319,8 +388,9 @@
     transform: translateX(1.15rem);
   }
   /* Collection names are long: let them wrap onto rows instead of running off the sheet. */
-  .segments.wrap {
+  .options .segments.wrap {
     grid-auto-flow: row;
+    grid-auto-columns: auto;
     grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   }
   .none {

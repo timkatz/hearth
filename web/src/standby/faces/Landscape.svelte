@@ -82,9 +82,18 @@
   let fixedHour = $derived(o.sky === "dawn" ? 7 : o.sky === "day" ? 12 : o.sky === "dusk" ? 17.2 : o.sky === "night" ? 23 : hour);
   let sunUp = $derived(fixedHour >= 6 && fixedHour < 18);
   let along = $derived(sunUp ? (fixedHour - 6) / 12 : ((fixedHour + 6) % 24) / 12);
-  let bodyX = $derived(style === "synthwave" ? 80 : 12 + along * 136);
-  let bodyY = $derived(style === "synthwave" ? 52 : 64 - Math.sin(Math.PI * along) * 46);
-  let bodyR = $derived(style === "poster" ? 12 : style === "synthwave" ? 22 : 7);
+  // The synthwave sun sits on the horizon, in the picture's own coordinates.
+  const bodyX = 80;
+  const bodyY = 58;
+  const bodyR = 22;
+  // Everywhere else the sun or moon is placed as a share of the screen, so that whatever the
+  // screen's shape it keeps to the part of the sky the clock isn't using. White type over a
+  // white moon can't be read.
+  let clock = $derived(o.clock ?? "corner");
+  let span = $derived<[number, number]>(clock === "corner" ? [58, 90] : clock === "centre" ? [8, 92] : clock === "small" ? [40, 92] : [8, 92]);
+  let left = $derived(span[0] + along * (span[1] - span[0]));
+  // Under a centred clock the arc stays low, below the type; otherwise it climbs toward the top.
+  let top = $derived(clock === "centre" ? 58 - Math.sin(Math.PI * along) * 12 : 56 - Math.sin(Math.PI * along) * 42);
   let dark = $derived(style === "ink" && phase !== "night");
   const stars = [
     [14, 12], [31, 26], [47, 9], [66, 20], [83, 7], [99, 28], [118, 13], [137, 22], [151, 8], [24, 40], [108, 42], [143, 38],
@@ -94,7 +103,7 @@
   const uid = $props.id();
 </script>
 
-<div class="sb clock-{o.clock ?? 'corner'}" class:dark>
+<div class="sb clock-{clock} style-{style}" class:dark class:moon={!sunUp} data-part="Scene">
   <svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="{uid}-sky" x1="0" y1="0" x2="0" y2="1">
@@ -113,20 +122,11 @@
     {#if (phase === "night" && style !== "ink") || style === "synthwave"}
       {#each stars as [x, y], i (i)}<circle cx={x} cy={y} r={i % 3 === 0 ? 0.7 : 0.45} fill="#fff" opacity="0.8" />{/each}
     {/if}
-    {#if style === "synthwave"}
-      <circle cx={bodyX} cy={bodyY} r={bodyR} fill="url(#{uid}-sun)" clip-path="url(#{uid}-bands)" />
-    {:else if style === "ink"}
-      <circle cx={bodyX} cy={bodyY} r={bodyR + 2} fill="none" stroke={phase === "night" ? "#e9e6df" : "#b3402e"} stroke-width="0" />
-      <circle cx={bodyX} cy={bodyY} r={bodyR + 1} fill={phase === "night" ? "#e9e6df" : "#c0442f"} />
-    {:else}
-      <circle cx={bodyX} cy={bodyY} r={bodyR + 6} fill={sunUp ? "#fff3b0" : "#dfe6ff"} opacity="0.25" />
-      <circle cx={bodyX} cy={bodyY} r={bodyR} fill={sunUp ? (style === "poster" ? "#fff1c1" : "#ffe066") : "#f1f4ff"} />
-    {/if}
+    {#if style === "synthwave"}<circle cx={bodyX} cy={bodyY} r={bodyR} fill="url(#{uid}-sun)" clip-path="url(#{uid}-bands)" />{/if}
+  </svg>
+  {#if style !== "synthwave"}<span class="body" data-part="Sky" style:left="{left}%" style:top="{top}%"></span>{/if}
+  <svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <path d={land[0]} style="fill: {colors[2]}" />
-    {#if scene === "ocean" && style !== "synthwave"}
-      <!-- the light on the water under the sun or moon -->
-      <rect x={bodyX - 5} y="64" width="10" height="36" fill="#fff" opacity="0.16" />
-    {/if}
     <path d={land[1]} style="fill: {colors[3]}" />
     {#if scene === "city" && (phase === "night" || phase === "dusk" || style === "synthwave")}
       {#each windows as [x, y], i (i)}<rect {x} {y} width="1.1" height="1.5" fill={i % 4 === 0 ? "#ffd27a" : "#ffe9b8"} opacity={0.35 + (i % 5) * 0.12} />{/each}
@@ -140,8 +140,9 @@
       </g>
     {/if}
   </svg>
+  {#if scene === "ocean" && style !== "synthwave"}<span class="glint" style:left="{left}%"></span>{/if}
   {#if o.clock !== "hidden"}
-    <div class="text">
+    <div class="text" data-part="Clock">
       <div class="time">{timeText(now)}</div>
       {#if o.extra !== "nothing"}
         <div class="date">
@@ -171,7 +172,47 @@
     width: 100%;
     height: 100%;
   }
+  /* The sun or moon: behind the land, in front of the sky. */
+  .body {
+    position: absolute;
+    width: 14cqmin;
+    height: 14cqmin;
+    margin: -7cqmin 0 0 -7cqmin;
+    border-radius: 50%;
+    background: #ffe066;
+    box-shadow: 0 0 0 6cqmin rgba(255, 243, 176, 0.25);
+  }
+  .moon .body {
+    background: #f1f4ff;
+    box-shadow: 0 0 0 6cqmin rgba(223, 230, 255, 0.22);
+  }
+  .style-poster .body {
+    width: 24cqmin;
+    height: 24cqmin;
+    margin: -12cqmin 0 0 -12cqmin;
+    background: #fff1c1;
+  }
+  .style-ink .body {
+    width: 18cqmin;
+    height: 18cqmin;
+    margin: -9cqmin 0 0 -9cqmin;
+    background: #c0442f;
+    box-shadow: none;
+  }
+  .style-ink.moon .body {
+    background: #e9e6df;
+  }
+  /* its light on the water */
+  .glint {
+    position: absolute;
+    top: 64%;
+    bottom: 0;
+    width: 10cqmin;
+    margin-left: -5cqmin;
+    background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04));
+  }
   .text {
+    z-index: 1;
     position: absolute;
     left: 5cqw;
     top: 5cqh;
