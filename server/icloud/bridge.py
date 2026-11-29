@@ -251,11 +251,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, body, code: int = 200) -> None:
         data = json.dumps(body).encode()
-        self.send_response(code)
-        self.send_header("content-type", "application/json")
-        self.send_header("content-length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(code)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            # Whoever asked has gone (the Hearth server restarted, or the page moved on).
+            # Nothing is wrong here, and there is nobody left to answer.
+            pass
 
     def handle_request(self, method: str) -> None:
         if not secrets.compare_digest(self.headers.get("x-hearth-token", ""), TOKEN):
