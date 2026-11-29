@@ -21,6 +21,15 @@
   let frame = $derived(o.frame ?? "none");
   let mat = $derived(o.mat ?? "none");
   let wall = $derived(o.wall ?? "picture");
+  // The picture is hung as large as the wall allows, whatever size its file is. That needs
+  // its proportions, which are known once it has loaded.
+  let ratio = $state(1.3);
+  function measure(event: Event) {
+    const picture = event.currentTarget as HTMLImageElement;
+    ratio = picture.naturalWidth / picture.naturalHeight || 1.3;
+  }
+  const SCALE: Record<string, number> = { large: 1, medium: 0.78, small: 0.56 };
+  let scale = $derived(SCALE[o.size ?? "large"] ?? 1);
   // An earlier setting hid the clock; honor it.
   let corner = $derived(o.corner ?? (o.clock === "hidden" ? "nothing" : "clock"));
   let s = $derived(summary({ ...context, hide: [] }));
@@ -32,14 +41,14 @@
   let work = $derived(list.length ? list[Math.floor(now.getTime() / changeEveryMs) % list.length] : undefined);
 </script>
 
-<div class="sb wall-{wall}" data-part="Wall">
+<div class="sb wall-{wall}" data-part="Wall" style:--scale={scale}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
     <div class="hang" class:labelled={o.label !== "hidden" || corner !== "nothing"}>
       <div class="frame frame-{frame}" data-part="Picture">
         <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
-          <img class="work" src={work.image} alt="{work.title} by {work.artist}" />
+          <img class="work" src={work.image} alt="{work.title} by {work.artist}" style:--ar={ratio} onload={measure} />
         </div>
       </div>
     </div>
@@ -168,12 +177,15 @@
   .matcolor-black { --matc: #111113; }
   .work {
     display: block;
-    /* As large as the wall allows once the frame and mat have taken their share. */
-    max-width: calc(92cqw - 2 * (var(--frame) + var(--mat)));
-    max-height: calc(92cqh - 2 * (var(--frame) + var(--mat)));
+    /* As large as the wall allows once the frame and mat have taken their share: the
+       narrower of the room across and the room down, turned into a width. */
+    --room-w: calc(92cqw * var(--scale) - 2 * (var(--frame) + var(--mat)));
+    --room-h: calc(92cqh * var(--scale) - 2 * (var(--frame) + var(--mat)));
+    width: min(var(--room-w), calc(var(--room-h) * var(--ar)));
+    height: auto;
   }
   .hang.labelled .work {
-    max-height: calc(82cqh - 2 * (var(--frame) + var(--mat)));
+    --room-h: calc(80cqh * var(--scale) - 2 * (var(--frame) + var(--mat)));
   }
   .mat:not(.mat-none) .work {
     /* the bevel where the mat is cut */
