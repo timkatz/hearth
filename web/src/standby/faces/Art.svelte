@@ -14,39 +14,69 @@
   }
 
   let { now, context }: StandbyProps = $props();
-  const CHANGE_EVERY_MS = 3 * 60_000;
+  const EVERY_MS: Record<string, number> = { "1-min": 60_000, "3-min": 3 * 60_000, "10-min": 10 * 60_000, "1-hour": 3600_000 };
+  let o = $derived(context.options ?? {});
+  let changeEveryMs = $derived(EVERY_MS[o.every ?? ""] ?? 3 * 60_000);
+  let frame = $derived(o.frame ?? "none");
+  let mat = $derived(o.mat ?? "none");
+  let wall = $derived(o.wall ?? "picture");
   // ?art=renaissance shows another collection for this visit without saving it.
   const asked = new URLSearchParams(location.search).get("art");
   let collection = $derived(asked ?? context.art ?? board.layout?.standby.art ?? "vangogh");
   const works = remote<Artwork[]>(() => `/api/art?collection=${encodeURIComponent(collection)}`, () => collection, 6 * 3600_000);
   let list = $derived(Array.isArray(works.data) ? works.data : []);
-  let work = $derived(list.length ? list[Math.floor(now.getTime() / CHANGE_EVERY_MS) % list.length] : undefined);
+  let work = $derived(list.length ? list[Math.floor(now.getTime() / changeEveryMs) % list.length] : undefined);
 </script>
 
-<div class="sb">
+<div class="sb wall-{wall}" class:plain={frame === "none" && mat === "none"}>
   {#if work}
-    <!-- The same picture, blurred, fills the wall behind it so no screen shape leaves black bars. -->
-    <img class="wall" src={work.image} alt="" />
-    <img class="work" src={work.image} alt="{work.title} by {work.artist}" />
-    <div class="caption">
-      <b>{work.title}</b>
-      <span>{work.artist}{work.date ? `, ${work.date}` : ""}</span>
+    <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
+    {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
+    <div class="hang" class:labelled={o.label !== "hidden" || o.clock !== "hidden"}>
+      <div class="frame frame-{frame}">
+        <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
+          <img class="work" src={work.image} alt="{work.title} by {work.artist}" />
+        </div>
+      </div>
     </div>
+    {#if o.label !== "hidden"}
+      <div class="caption">
+        <b>{work.title}</b>
+        <span>{work.artist}{work.date ? `, ${work.date}` : ""}</span>
+      </div>
+    {/if}
   {:else}
     <div class="empty">{works.failed ? "The art collection can't be reached right now." : "Hanging the first painting…"}</div>
   {/if}
-  <div class="time">{timeText(now)}</div>
+  {#if o.clock !== "hidden"}<div class="time">{timeText(now)}</div>{/if}
 </div>
 
 <style>
   .sb {
+    --frame: 0cqh;
+    --mat: 0cqh;
     position: relative;
     width: 100%;
     height: 100%;
     overflow: hidden;
     background: #14110f;
+    color: #fff;
   }
-  .wall {
+  /* Walls. */
+  .wall-dark {
+    background: radial-gradient(120% 90% at 50% 20%, #3a352f 0%, #1c1916 70%);
+  }
+  .wall-light {
+    background: radial-gradient(120% 90% at 50% 15%, #f3efe7 0%, #d9d3c7 80%);
+    color: #2a2622;
+  }
+  .wall-color {
+    background: radial-gradient(120% 90% at 50% 15%, var(--tint-light) 0%, var(--tint-deep) 80%);
+  }
+  .wall-black {
+    background: #000;
+  }
+  .backdrop {
     position: absolute;
     inset: -8%;
     width: 116%;
@@ -54,13 +84,85 @@
     object-fit: cover;
     filter: blur(6cqh) brightness(0.42) saturate(1.1);
   }
-  .work {
+  /* The picture hangs centred, with room left below for its label when there is one. */
+  .hang {
     position: absolute;
-    inset: 5cqh 5cqw 15cqh;
-    width: calc(100% - 10cqw);
-    height: calc(100% - 20cqh);
-    object-fit: contain;
-    filter: drop-shadow(0 2cqh 4cqh rgba(0, 0, 0, 0.55));
+    inset: 4cqh 4cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hang.labelled {
+    bottom: 14cqh;
+  }
+  .frame {
+    padding: var(--frame);
+    box-shadow:
+      0 2.2cqh 4.5cqh rgba(0, 0, 0, 0.5),
+      0 0.4cqh 0.8cqh rgba(0, 0, 0, 0.35);
+  }
+  .wall-light .frame {
+    box-shadow:
+      0 2.2cqh 4cqh rgba(60, 40, 20, 0.28),
+      0 0.4cqh 0.8cqh rgba(60, 40, 20, 0.22);
+  }
+  .frame-black {
+    --frame: 1.4cqh;
+    background: linear-gradient(135deg, #2b2b2e, #0c0c0d 45%, #1d1d20);
+  }
+  .frame-white {
+    --frame: 1.6cqh;
+    background: linear-gradient(135deg, #ffffff, #e4e2dd 50%, #f6f5f2);
+  }
+  .frame-oak {
+    --frame: 2.2cqh;
+    background:
+      repeating-linear-gradient(92deg, rgba(90, 55, 20, 0.14) 0 0.25cqh, rgba(255, 235, 200, 0.06) 0.25cqh 0.7cqh),
+      linear-gradient(135deg, #d9b17c, #b98a52 50%, #cfa36c);
+  }
+  .frame-walnut {
+    --frame: 2.2cqh;
+    background:
+      repeating-linear-gradient(88deg, rgba(0, 0, 0, 0.2) 0 0.3cqh, rgba(255, 220, 190, 0.05) 0.3cqh 0.8cqh),
+      linear-gradient(135deg, #6b4630, #40281a 50%, #5a3a27);
+  }
+  .frame-gold {
+    --frame: 2.6cqh;
+    background: linear-gradient(135deg, #f6e3a1 0%, #b98a2e 22%, #f3d98a 45%, #8f6a1f 70%, #e9cf85 100%);
+  }
+  .frame:not(.frame-none) {
+    /* a lit outer edge and a shaded inner lip give the moulding its depth */
+    outline: 0.15cqh solid rgba(255, 255, 255, 0.18);
+    outline-offset: -0.15cqh;
+  }
+  .mat {
+    padding: var(--mat);
+    background: var(--matc, #f7f5f0);
+  }
+  .frame:not(.frame-none) .mat,
+  .mat:not(.mat-none) {
+    box-shadow: inset 0 0.25cqh 0.7cqh rgba(0, 0, 0, 0.45);
+  }
+  .mat-narrow { --mat: 2.5cqh; }
+  .mat-medium { --mat: 5cqh; }
+  .mat-wide { --mat: 9cqh; }
+  .matcolor-white { --matc: #f8f7f3; }
+  .matcolor-cream { --matc: #efe6d2; }
+  .matcolor-stone { --matc: #b9b4aa; }
+  .matcolor-charcoal { --matc: #3a3a3d; }
+  .matcolor-black { --matc: #111113; }
+  .work {
+    display: block;
+    /* As large as the wall allows once the frame and mat have taken their share. */
+    max-width: calc(92cqw - 2 * (var(--frame) + var(--mat)));
+    max-height: calc(92cqh - 2 * (var(--frame) + var(--mat)));
+  }
+  .hang.labelled .work {
+    max-height: calc(82cqh - 2 * (var(--frame) + var(--mat)));
+  }
+  .mat:not(.mat-none) .work {
+    /* the bevel where the mat is cut */
+    box-shadow: 0 0 0 0.18cqh rgba(255, 255, 255, 0.55), 0 0 0.5cqh rgba(0, 0, 0, 0.35);
   }
   .caption {
     position: absolute;
@@ -69,6 +171,9 @@
     bottom: 4cqh;
     display: flex;
     flex-direction: column;
+  }
+  .wall-picture .caption,
+  .wall-picture .time {
     text-shadow: 0 0.2cqh 1.2cqh rgba(0, 0, 0, 0.6);
   }
   .caption b {
@@ -94,7 +199,6 @@
     font-size: max(7cqh, 1.4rem);
     line-height: 1;
     font-weight: 700;
-    text-shadow: 0 0.2cqh 1.2cqh rgba(0, 0, 0, 0.6);
   }
   .empty {
     position: absolute;

@@ -5,12 +5,13 @@
   import { tintStyle } from "../lib/wallpapers";
   import type { StandbyFace } from "./faces";
   import { fontStyle } from "./fonts";
+  import type { SlotEditing } from "./types";
 
-  let { face, now, context }: { face: StandbyFace; now: Date; context: Context } = $props();
+  let { face, now, context, editing }: { face: StandbyFace; now: Date; context: Context; editing?: SlotEditing } = $props();
 
   let look = $derived(faceLook(face.id));
   let Face = $derived(face.component);
-  let own = $derived({ ...context, hide: look.hide, art: look.art, slots: look.slots, tinted: look.tinted });
+  let own = $derived({ ...context, hide: look.hide, art: look.art, slots: look.slots, tinted: look.tinted, options: look.options, editing });
 </script>
 
 <div class="face" style="{tintStyle(look.tint)};{face.font ? fontStyle(look.font) : ''}">

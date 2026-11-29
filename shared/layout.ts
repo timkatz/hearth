@@ -69,6 +69,8 @@ export const Layout = z.object({
           art: z.string().optional(),
           // What sits in each of the face's widget slots, in reading order.
           slots: z.array(z.string()).optional(),
+          // The face's own choices (a frame, a mat, a layout), by choice id.
+          options: z.record(z.string(), z.string()).optional(),
         }),
       )
       .default({}),

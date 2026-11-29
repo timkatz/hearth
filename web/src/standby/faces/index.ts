@@ -24,6 +24,31 @@ import Widgets from "./Widgets.svelte";
 import Words from "./Words.svelte";
 import World from "./World.svelte";
 
+export interface FaceChoice {
+  id: string;
+  name: string;
+  values: { id: string; name: string }[];
+  /** The value used until one is chosen. */
+  initial: string;
+}
+
+const pick = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name }));
+
+const ART_CHOICES: FaceChoice[] = [
+  { id: "frame", name: "Frame", values: pick("None", "Black", "White", "Oak", "Walnut", "Gold"), initial: "none" },
+  { id: "mat", name: "Mat", values: pick("None", "Narrow", "Medium", "Wide"), initial: "none" },
+  { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white" },
+  { id: "wall", name: "Wall", values: pick("Picture", "Dark", "Light", "Color", "Black"), initial: "picture" },
+  { id: "label", name: "Label", values: pick("Title and painter", "Hidden"), initial: "title-and-painter" },
+  { id: "clock", name: "Clock", values: pick("Shown", "Hidden"), initial: "shown" },
+  { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min" },
+];
+
+const WIDGET_CHOICES: FaceChoice[] = [
+  { id: "layout", name: "Layout", values: pick("Four", "Three", "Two"), initial: "four" },
+  { id: "ground", name: "Background", values: pick("Color", "Black"), initial: "color" },
+];
+
 export interface StandbyFace {
   id: string;
   name: string;
@@ -36,6 +61,8 @@ export interface StandbyFace {
   facts?: string[];
   /** Its widget slots, by position name, each of which can hold any small widget. */
   slots?: { names: string[]; defaults: string[] };
+  /** Choices particular to this face, each a short list to pick one from. */
+  choices?: FaceChoice[];
   /** Hangs paintings, from a collection that can be chosen. */
   art?: boolean;
 }
@@ -50,9 +77,10 @@ export const standbyFaces: StandbyFace[] = [
     color: true,
     font: true,
     slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right"], defaults: ["date", "analog", "music", "weather"] },
+    choices: WIDGET_CHOICES,
   },
   { id: "tall", name: "Tall", component: Tall, color: true },
-  { id: "art", name: "Art", component: Art, font: true, art: true },
+  { id: "art", name: "Art", component: Art, font: true, art: true, choices: ART_CHOICES },
   { id: "landscape", name: "Landscape", component: Landscape, font: true },
   { id: "duo", name: "Duo", component: Duo, color: true },
   { id: "neon", name: "Neon", component: Neon, color: true },

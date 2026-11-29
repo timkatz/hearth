@@ -26,11 +26,28 @@
   const collections = remote<{ id: string; name: string }[]>(() => "/api/art", () => null, 3600_000);
 
   let look = $derived(faceLook(face.id));
-  let nothing = $derived(!face.color && !face.font && !face.facts?.length && !face.art && !face.slots);
+  let nothing = $derived(!face.color && !face.font && !face.facts?.length && !face.art && !face.slots && !face.choices?.length);
 
   let slots = $derived(face.slots ? face.slots.defaults.map((fallback, i) => look.slots?.[i] ?? fallback) : []);
+  let selected = $state<number | null>(0);
   function setSlot(index: number, kind: string) {
     setFaceOption(face.id, { slots: slots.map((current, i) => (i === index ? kind : current)) });
+  }
+  // Handed to the face so its slots can be tapped and dragged right on the preview.
+  const editing = {
+    get selected() {
+      return selected;
+    },
+    select: (slot: number) => (selected = slot),
+    swap(from: number, to: number) {
+      const next = [...slots];
+      [next[from], next[to]] = [next[to]!, next[from]!];
+      setFaceOption(face.id, { slots: next });
+      selected = to;
+    },
+  };
+  function choose(choice: string, value: string) {
+    setFaceOption(face.id, { options: { ...look.options, [choice]: value } });
   }
 
   function toggle(fact: string) {
@@ -39,26 +56,37 @@
   }
 </script>
 
-<Sheet title={face.name} onclose={() => (ui.sheet = null)}>
+<Sheet title={face.name} onclose={() => (ui.sheet = null)} wide>
   <div class="layout">
-    <div class="preview"><div class="full"><FaceView {face} now={clock.now} {context} /></div></div>
+    <div class="preview" class:touch={!!face.slots}><div class="full"><FaceView {face} now={clock.now} {context} editing={face.slots ? editing : undefined} /></div></div>
 
     <div class="options">
       {#if face.slots}
         <div class="group">
-          <span class="label">Widgets</span>
-          <div class="slots">
-            {#each face.slots.names as name, i (i)}
-              <label>
-                <span>{name}</span>
-                <select value={slots[i]} onchange={(event) => setSlot(i, event.currentTarget.value)}>
-                  {#each SLOT_KINDS as kind (kind.id)}<option value={kind.id}>{kind.name}</option>{/each}
-                </select>
-              </label>
+          <span class="label">
+            {selected === null ? "Tap a widget on the face to change it" : `${face.slots.names[selected]}: choose a widget`}
+            · drag one onto another to swap
+          </span>
+          <div class="kinds">
+            {#each SLOT_KINDS as kind (kind.id)}
+              <button disabled={selected === null} aria-pressed={selected !== null && slots[selected] === kind.id} onclick={() => selected !== null && setSlot(selected, kind.id)}>
+                {kind.name}
+              </button>
             {/each}
           </div>
         </div>
       {/if}
+
+      {#each face.choices ?? [] as choice (choice.id)}
+        <div class="group">
+          <span class="label">{choice.name}</span>
+          <div class="segments wrap small">
+            {#each choice.values as value (value.id)}
+              <button aria-pressed={(look.options[choice.id] ?? choice.initial) === value.id} onclick={() => choose(choice.id, value.id)}>{value.name}</button>
+            {/each}
+          </div>
+        </div>
+      {/each}
 
       {#if face.color}
         <div class="group">
@@ -137,8 +165,8 @@
     flex-shrink: 0;
     position: sticky;
     top: 0;
-    width: 30cqw;
-    height: 30cqh;
+    width: 38cqw;
+    height: 38cqh;
     border-radius: 1.1rem;
     overflow: hidden;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
@@ -147,7 +175,7 @@
   .full {
     width: 100cqw;
     height: 100cqh;
-    transform: scale(0.3);
+    transform: scale(0.38);
     transform-origin: 0 0;
     container-type: size;
     pointer-events: none;
@@ -174,22 +202,28 @@
       transform: scale(0.6, 0.26);
     }
   }
-  /* Laid out like the face: two across, two down. */
-  .slots {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
+  .preview.touch .full {
+    pointer-events: auto;
   }
-  .slots label {
+  .kinds {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--ink-2);
+    flex-wrap: wrap;
+    gap: 0.4rem;
   }
-  .slots select {
-    width: 100%;
+  .kinds button {
+    height: 2.5rem;
+    padding: 0 0.85rem;
+    border-radius: 0.7rem;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .kinds button[aria-pressed="true"] {
+    background: #fff;
+    color: #1c1c1e;
+  }
+  .segments.wrap.small {
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
   }
   .match {
     height: 3rem;

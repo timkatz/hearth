@@ -54,12 +54,13 @@ export function faceLook(id: string) {
     hide: own.hide ?? standby?.hide ?? [],
     art: own.art ?? standby?.art ?? "vangogh",
     slots: own.slots,
+    options: own.options ?? {},
     /** A color was chosen for standby, here or for all faces, rather than left to follow Home. */
     tinted: !!(query.get("tint") ?? own.tint ?? standby?.tint),
   };
 }
 
-export function setFaceOption(id: string, change: { tint?: string | null; font?: string | null; hide?: string[]; art?: string; slots?: string[] }) {
+export function setFaceOption(id: string, change: { tint?: string | null; font?: string | null; hide?: string[]; art?: string; slots?: string[]; options?: Record<string, string> }) {
   const standby = board.layout?.standby;
   if (!standby) return;
   const next: Record<string, unknown> = { ...(standby.faces?.[id] ?? {}), ...change };

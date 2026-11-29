@@ -172,8 +172,9 @@
 
   {#if ui.edit && !ui.sheet}
     <div class="toolbar" role="toolbar" aria-label="Edit face">
-      <button onclick={() => (ui.sheet = { kind: "add" })}>Add widget</button>
+      <button onclick={() => (ui.sheet = { kind: "add" })} aria-label="Add widget">Add<span class="long">&nbsp;widget</span></button>
       <button onclick={() => (ui.sheet = { kind: "wallpaper" })}>Wallpaper</button>
+      <button onclick={() => { ui.sheet = null; ui.edit = false; ui.standby = true; ui.gallery = true; }}>Standby</button>
       <button onclick={() => (ui.sheet = { kind: "settings" })}>Settings</button>
       <button class="primary" onclick={done}>Done</button>
     </div>
@@ -315,6 +316,27 @@
     font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* Five buttons don't fit across a phone at full size: tighten them, and let the bar
+     scroll sideways as a last resort rather than run off the screen. */
+  .toolbar {
+    max-width: calc(100% - 1rem);
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  @media (max-width: 34rem) {
+    .toolbar {
+      gap: 0.3rem;
+      padding: 0.35rem;
+    }
+    .toolbar button {
+      padding: 0 0.6rem;
+      font-size: 0.8125rem;
+    }
+    .toolbar .long {
+      display: none;
+    }
   }
   .toolbar .primary {
     background: #fff;

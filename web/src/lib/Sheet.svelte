@@ -7,18 +7,21 @@
     onclose,
     children,
     remove,
+    wide = false,
   }: {
     title: string;
     onclose: () => void;
     children: Snippet;
     /** When given, a Remove button sits in the header, where it can't scroll out of sight. */
     remove?: () => void;
+    /** Room for a live preview beside the options. */
+    wide?: boolean;
   } = $props();
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="scrim" onclick={onclose}></div>
-<div class="sheet" role="dialog" aria-label={title}>
+<div class="sheet" class:wide role="dialog" aria-label={title}>
   <header>
     <h2>{title}</h2>
     <div class="buttons">
@@ -44,6 +47,9 @@
     transform: translateX(-50%);
     box-sizing: border-box;
     width: min(46rem, calc(100% - 2rem));
+  }
+  .sheet.wide {
+    width: min(68rem, calc(100% - 2rem));
     max-height: calc(100% - 2rem);
     overflow-y: auto;
     padding: 1.25rem 1.5rem 1.5rem;
