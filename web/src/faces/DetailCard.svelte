@@ -132,6 +132,26 @@
       <button class="act" aria-pressed={entity.state === "on"} onclick={() => entity?.state !== "on" && call("toggle")}>On</button>
       <button class="act" aria-pressed={entity.state !== "on"} onclick={() => entity?.state === "on" && call("toggle")}>Off</button>
     </div>
+    <!-- Whatever else this fan can do: its modes (auto, heat) and turning from side to side. -->
+    {#if Array.isArray(entity.attributes.preset_modes) && entity.attributes.preset_modes.length}
+      <div class="field">
+        <span class="caption">Mode</span>
+        <div class="row wrap">
+          {#each entity.attributes.preset_modes as mode (mode)}
+            <button class="act" aria-pressed={entity.attributes.preset_mode === mode} onclick={() => call("set_preset_mode", { preset_mode: mode })}>{pretty(mode)}</button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+    {#if typeof entity.attributes.oscillating === "boolean"}
+      <div class="field">
+        <span class="caption">Rotation</span>
+        <div class="row">
+          <button class="act" aria-pressed={entity.attributes.oscillating} onclick={() => call("oscillate", { oscillating: true })}>Rotating</button>
+          <button class="act" aria-pressed={!entity.attributes.oscillating} onclick={() => call("oscillate", { oscillating: false })}>Still</button>
+        </div>
+      </div>
+    {/if}
   {:else if widget?.type === "vacuum" && entity}
     <div class="row">
       <button class="act" onclick={() => call("start")}>Start</button>
@@ -274,6 +294,16 @@
     background: #fff;
     color: #1c1c1e;
     font-weight: 700;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .caption {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.7);
   }
   .row {
     display: flex;

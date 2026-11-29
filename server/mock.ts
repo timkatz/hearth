@@ -50,7 +50,7 @@ function seed(): Entity[] {
     }),
     e("sensor.solar_power", up ? "3.2" : "0", "Solar power", { unit_of_measurement: "kW" }),
     e("vacuum.robot", "docked", "Robot", { battery_level: 100 }),
-    e("fan.purifier", "on", "Purifier", { percentage: 40 }),
+    e("fan.purifier", "on", "Purifier", { percentage: 40, preset_modes: ["auto", "manual", "heat"], preset_mode: "manual", oscillating: false }),
     e("todo.groceries", "3", "Groceries"),
     e("person.alex", "home", "Alex"),
     e("person.sam", "home", "Sam"),

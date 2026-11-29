@@ -168,7 +168,7 @@
     width: 38cqw;
     height: 38cqh;
     border-radius: 1.1rem;
-    overflow: hidden;
+    overflow: clip;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
     background: #000;
   }

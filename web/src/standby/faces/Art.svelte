@@ -4,6 +4,7 @@
   import { board } from "../../lib/board.svelte";
   import { timeText } from "../../lib/format";
   import { remote } from "../../lib/remote.svelte";
+  import { summary } from "../summary";
   import type { StandbyProps } from "../types";
 
   interface Artwork {
@@ -20,6 +21,9 @@
   let frame = $derived(o.frame ?? "none");
   let mat = $derived(o.mat ?? "none");
   let wall = $derived(o.wall ?? "picture");
+  // An earlier setting hid the clock; honor it.
+  let corner = $derived(o.corner ?? (o.clock === "hidden" ? "nothing" : "clock"));
+  let s = $derived(summary({ ...context, hide: [] }));
   // ?art=renaissance shows another collection for this visit without saving it.
   const asked = new URLSearchParams(location.search).get("art");
   let collection = $derived(asked ?? context.art ?? board.layout?.standby.art ?? "vangogh");
@@ -28,11 +32,11 @@
   let work = $derived(list.length ? list[Math.floor(now.getTime() / changeEveryMs) % list.length] : undefined);
 </script>
 
-<div class="sb wall-{wall}" class:plain={frame === "none" && mat === "none"}>
+<div class="sb wall-{wall}">
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
-    <div class="hang" class:labelled={o.label !== "hidden" || o.clock !== "hidden"}>
+    <div class="hang" class:labelled={o.label !== "hidden" || corner !== "nothing"}>
       <div class="frame frame-{frame}">
         <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
           <img class="work" src={work.image} alt="{work.title} by {work.artist}" />
@@ -48,7 +52,18 @@
   {:else}
     <div class="empty">{works.failed ? "The art collection can't be reached right now." : "Hanging the first painting…"}</div>
   {/if}
-  {#if o.clock !== "hidden"}<div class="time">{timeText(now)}</div>{/if}
+  {#if corner !== "nothing"}
+    <div class="corner">
+      {#if corner.startsWith("clock")}<div class="time">{timeText(now)}</div>{/if}
+      {#if corner === "clock-and-date"}<div class="sub">{now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>{/if}
+      {#if corner === "clock-and-weather"}<div class="sub">{s.temperature ? `${s.temperature} ${s.condition ?? ""}` : "Weather not set up"}</div>{/if}
+      {#if corner === "weather"}
+        <div class="time">{s.temperature ?? "–"}</div>
+        <div class="sub">{s.temperature ? s.condition : "Weather not set up"}</div>
+      {/if}
+      {#if corner === "next-event"}<div class="sub large">{s.next ?? "Nothing coming up"}</div>{/if}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -173,7 +188,7 @@
     flex-direction: column;
   }
   .wall-picture .caption,
-  .wall-picture .time {
+  .wall-picture .corner {
     text-shadow: 0 0.2cqh 1.2cqh rgba(0, 0, 0, 0.6);
   }
   .caption b {
@@ -191,10 +206,21 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .time {
+  .corner {
     position: absolute;
     right: 5cqw;
     bottom: 4cqh;
+    text-align: right;
+  }
+  .sub {
+    font-size: max(3cqh, 0.9rem);
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .sub.large {
+    font-size: max(3.8cqh, 1rem);
+  }
+  .time {
     font-family: var(--font-rounded);
     font-size: max(7cqh, 1.4rem);
     line-height: 1;

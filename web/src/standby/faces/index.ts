@@ -40,7 +40,7 @@ const ART_CHOICES: FaceChoice[] = [
   { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white" },
   { id: "wall", name: "Wall", values: pick("Picture", "Dark", "Light", "Color", "Black"), initial: "picture" },
   { id: "label", name: "Label", values: pick("Title and painter", "Hidden"), initial: "title-and-painter" },
-  { id: "clock", name: "Clock", values: pick("Shown", "Hidden"), initial: "shown" },
+  { id: "corner", name: "Corner", values: pick("Clock", "Clock and date", "Clock and weather", "Weather", "Next event", "Nothing"), initial: "clock" },
   { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min" },
 ];
 

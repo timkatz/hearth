@@ -47,9 +47,6 @@
     transform: translateX(-50%);
     box-sizing: border-box;
     width: min(46rem, calc(100% - 2rem));
-  }
-  .sheet.wide {
-    width: min(68rem, calc(100% - 2rem));
     max-height: calc(100% - 2rem);
     overflow-y: auto;
     padding: 1.25rem 1.5rem 1.5rem;
@@ -62,6 +59,9 @@
       inset 0 0 0 1px rgba(255, 255, 255, 0.14),
       0 2rem 5rem rgba(0, 0, 0, 0.5);
     color: #fff;
+  }
+  .sheet.wide {
+    width: min(68rem, calc(100% - 2rem));
   }
   header {
     display: flex;

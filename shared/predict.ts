@@ -38,6 +38,10 @@ export function predict(
       return typeof data.hvac_mode === "string" ? set(data.hvac_mode) : null;
     case "media_player.volume_set":
       return typeof data.volume_level === "number" ? set(entity.state, { volume_level: data.volume_level }) : null;
+    case "fan.set_preset_mode":
+      return typeof data.preset_mode === "string" ? set("on", { preset_mode: data.preset_mode }) : null;
+    case "fan.oscillate":
+      return typeof data.oscillating === "boolean" ? set(entity.state, { oscillating: data.oscillating }) : null;
     case "fan.toggle":
       return set(entity.state === "on" ? "off" : "on");
     case "vacuum.start":

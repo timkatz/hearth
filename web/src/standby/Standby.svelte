@@ -52,6 +52,15 @@
     step(dx < 0 ? 1 : -1);
   }
 
+  // In the gallery the face in use leads, as it was when the gallery opened, so picking
+  // another doesn't shuffle the row under your finger.
+  let lead = $state<string | null>(null);
+  $effect(() => {
+    if (ui.gallery) lead ??= active;
+    else lead = null;
+  });
+  let ordered = $derived([...standbyFaces].sort((a, b) => Number(b.id === (lead ?? active)) - Number(a.id === (lead ?? active))));
+
   function pick(id: string) {
     onselect(id);
     ui.gallery = false;
@@ -66,12 +75,12 @@
       <button class="done" onclick={() => (ui.gallery = false)}>Done</button>
     </header>
     <div class="strip">
-      {#each standbyFaces as option (option.id)}
+      {#each ordered as option (option.id)}
         <div class="card" class:current={option.id === active}>
           <button class="preview" aria-label="Use the {option.name} face" aria-pressed={option.id === active} onclick={() => pick(option.id)}>
             <span class="full"><FaceView face={option} now={clock.now} {context} /></span>
           </button>
-          <span class="name">{option.name}</span>
+          <span class="name">{option.name}{#if option.id === active}<span class="badge">Current</span>{/if}</span>
           <button class="quiet" onclick={() => (ui.sheet = { kind: "standby", face: option.id })}>Customize</button>
         </div>
       {/each}
@@ -194,7 +203,7 @@
     width: 46cqw;
     height: 44cqh;
     border-radius: 1.4rem;
-    overflow: hidden;
+    overflow: clip;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
   }
   .card.current .preview {
@@ -211,5 +220,17 @@
   .name {
     font-size: 1.1rem;
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .badge {
+    padding: 0.15rem 0.55rem;
+    border-radius: 0.45rem;
+    background: var(--blue);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 </style>
