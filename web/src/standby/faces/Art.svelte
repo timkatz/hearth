@@ -41,7 +41,7 @@
   let work = $derived(list.length ? list[Math.floor(now.getTime() / changeEveryMs) % list.length] : undefined);
 </script>
 
-<div class="sb wall-{wall}" data-part="Wall" style:--scale={scale}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} data-part="Wall" style:--scale={scale}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
@@ -186,6 +186,62 @@
   }
   .hang.labelled .work {
     --room-h: calc(80cqh * var(--scale) - 2 * (var(--frame) + var(--mat)));
+  }
+  /* Full screen: the painting is the wall. It is cropped to the screen's shape, with no
+     frame or mat, and a shade along the bottom keeps the label and clock readable. */
+  .full .hang,
+  .full .hang.labelled {
+    inset: 0;
+  }
+  .full .frame,
+  .full .mat {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    outline: none;
+    width: 100%;
+    height: 100%;
+  }
+  .full .work,
+  .full .hang.labelled .work {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* a little above centre: faces and horizons sit there more often than not */
+    object-position: 50% 32%;
+    box-shadow: none;
+  }
+  .full .backdrop {
+    display: none;
+  }
+  /* The label and clock float on plates of dark frosted glass, so white type stays readable
+     over any painting, light or dark. */
+  .full .caption,
+  .full .corner {
+    z-index: 1;
+    box-sizing: border-box;
+    padding: 1.6cqh 2.4cqh;
+    border-radius: 2.2cqh;
+    background: rgba(12, 12, 16, 0.58);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 1cqh 3cqh rgba(0, 0, 0, 0.35);
+    color: #fff;
+    text-shadow: none;
+  }
+  .full .caption {
+    left: 3cqmin;
+    right: auto;
+    bottom: 3cqmin;
+    max-width: 62cqw;
+  }
+  .full .corner {
+    right: 3cqmin;
+    bottom: 3cqmin;
+  }
+  .full .caption span,
+  .full .sub {
+    opacity: 0.9;
   }
   .mat:not(.mat-none) .work {
     /* the bevel where the mat is cut */
