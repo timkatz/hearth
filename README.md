@@ -56,6 +56,20 @@ Leave it running, then sign in from Settings in Hearth. The password is stored i
 
 Hearth has no sign-in of its own yet. Anyone who can reach the server can see and control what it shows, so keep it on a private network such as a tailnet.
 
+## Run it as a service
+
+`compose.yaml` runs Hearth and the iCloud helper in one container, with a Tailscale sidecar that puts it on your tailnet as `hearth`.
+
+```sh
+cp .env.example .env      # set HA_URL, HA_TOKEN, HEARTH_TZ and TS_AUTHKEY
+docker compose up -d --build
+curl http://hearth.<your-tailnet>.ts.net/healthz
+```
+
+Your layout, the iCloud session and cached paintings live in `HEARTH_DATA_ROOT` on the host. In the container the Apple password is never stored; the saved session carries on by itself, and when Apple ends it you sign in again from Settings.
+
+Keep the app container on bridge networking. The sidecar shares its network, and on the host's network it would take over the host's own Tailscale.
+
 ## How it is built
 
 ```

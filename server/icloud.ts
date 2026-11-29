@@ -1,9 +1,10 @@
 // The Hearth server's side of the iCloud helper (server/icloud/bridge.py): a client for it,
 // and the names under which its lists and calendar appear to widgets.
 import { join } from "node:path";
+import { cacheDir } from "./paths";
 
 const BRIDGE = `http://127.0.0.1:${process.env.ICLOUD_BRIDGE_PORT ?? 8790}`;
-const TOKEN_FILE = join(import.meta.dir, "..", ".cache", "icloud", "token");
+const TOKEN_FILE = join(cacheDir, "icloud", "token");
 
 /** A widget entity that comes from iCloud rather than Home Assistant. */
 export const LIST_PREFIX = "todo.icloud_";

@@ -1,0 +1,86 @@
+# Hearth on a Docker host, reachable on the tailnet as its own node ("hearth").
+#
+# The app stays on the default bridge network. Never give it host networking: the Tailscale
+# sidecar shares the app's network, and on the host's network its tailscaled would take over
+# the host's own tailnet interface and firewall rules.
+services:
+  hearth:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: hearth
+    restart: unless-stopped
+    init: true
+    environment:
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      # Midnight, for "today's" energy and history, is this zone's midnight.
+      TZ: ${HEARTH_TZ:-UTC}
+    # Bind mounts, not named volumes, so Unraid's appdata backup picks the data up.
+    volumes:
+      - ${HEARTH_DATA_ROOT:-/mnt/user/appdata/hearth-data}/data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8787/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Same sidecar as arc and forge: tailscaled started by hand, then serve.
+  hearth-ts:
+    image: tailscale/tailscale:stable
+    container_name: hearth-ts
+    restart: unless-stopped
+    network_mode: service:hearth
+    # When the app container is recreated the sidecar's network reference goes stale,
+    # so it must be recreated with it.
+    depends_on:
+      hearth:
+        condition: service_healthy
+        restart: true
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+    volumes:
+      - ${HEARTH_DATA_ROOT:-/mnt/user/appdata/hearth-data}/ts-state:/var/lib/tailscale
+    healthcheck:
+      # Online in the tailnet, not just running.
+      test: ["CMD", "sh", "-c", "tailscale status --json 2>/dev/null | grep -qE '\"Online\"\\s*:\\s*true'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    command: |
+      sh -lc '
+        set -e
+        # resolv.conf is shared with the app. On a sidecar-only restart, hand Docker DNS back
+        # so MagicDNS does not adopt itself as its own upstream.
+        if grep -q "^nameserver 100\.100\.100\.100" /etc/resolv.conf; then
+          printf "nameserver 127.0.0.11\noptions ndots:0\n" > /etc/resolv.conf
+        fi
+        tailscaled --state=/var/lib/tailscale/tailscaled.state &
+        sleep 3
+        # --netfilter-mode=off: only the host tailscaled manages firewall rules.
+        # The auth key is single-use and only offered when logged out; later boots resume
+        # from the saved state.
+        for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          if tailscale status >/dev/null 2>&1; then break; fi
+          if [ -n "$$TS_AUTHKEY" ] && tailscale status 2>&1 | grep -qi "logged out"; then
+            tailscale up --reset --authkey="$$TS_AUTHKEY" --hostname=hearth --accept-dns=true --netfilter-mode=off && break
+          else
+            tailscale up --reset --hostname=hearth --accept-dns=true --netfilter-mode=off && break
+          fi
+          echo "tailscale up failed (attempt $$i/12), retrying in 5s..."
+          sleep 5
+        done
+        # Plain HTTP for wall tablets, and HTTPS for anything that needs a secure page
+        # (a microphone, later). No apostrophes in this block: it is one quoted string.
+        tailscale serve reset || true
+        tailscale serve --bg --http=80 http://127.0.0.1:8787
+        tailscale serve --bg --https=443 http://127.0.0.1:8787
+        tail -f /dev/null
+      '

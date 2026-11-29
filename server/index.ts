@@ -7,14 +7,12 @@ import { artworks, COLLECTIONS } from "./art";
 import { createHaSource } from "./ha";
 import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX } from "./icloud";
 import { createMockSource } from "./mock";
+import { localLayoutPath, sampleLayoutPath } from "./paths";
 import type { EntitySource } from "./source";
 
 const port = Number(process.env.PORT ?? 8787);
-// layouts/default.json is the sample that matches the mock home. A real home's layout
-// names its own entities, so it lives in layouts/local.json, which is not committed
-// and is only used when connected to Home Assistant.
-const sampleLayoutPath = join(import.meta.dir, "..", "layouts", "default.json");
-const localLayoutPath = join(import.meta.dir, "..", "layouts", "local.json");
+// A real home's layout names its own entities, so it is kept apart from the sample and is
+// only used when connected to Home Assistant.
 const readLayoutPath = async () =>
   source.mode === "live" && (await Bun.file(localLayoutPath).exists()) ? localLayoutPath : sampleLayoutPath;
 
@@ -23,6 +21,9 @@ const source: EntitySource = HA_URL && HA_TOKEN ? await createHaSource(HA_URL, H
 console.log(`hearth: ${source.mode === "live" ? `Home Assistant at ${HA_URL}` : "mock home (set HA_URL and HA_TOKEN for live)"}`);
 
 const app = new Hono();
+
+// For container health checks and deploy verification: up, and which home it is serving.
+app.get("/healthz", (c) => c.json({ ok: true, mode: source.mode }));
 const { upgradeWebSocket, websocket } = createBunWebSocket();
 
 app.get("/api/layout", async (c) => c.json(Layout.parse(await Bun.file(await readLayoutPath()).json())));

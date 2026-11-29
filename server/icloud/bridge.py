@@ -5,7 +5,7 @@ server on this machine only. It exists because Hearth needs to ask for the two-f
 code itself: the code Apple pushes to a trusted device is accepted by Apple's standard
 check, but Home Assistant's integration will not show a field to type it in.
 
-The password is kept in the system keychain, never in a file. The signed-in session
+On a Mac the password is kept in the system keychain. Elsewhere it is not kept at all. The signed-in session
 (cookies and the trust token that avoids a code on every start) is kept under .cache.
 
 Run it with:  bun run icloud
@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import sys
 import threading
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,9 +31,15 @@ from pyicloud.utils import delete_password_in_keyring, store_password_in_keyring
 
 HOST = "127.0.0.1"  # never reachable from another machine
 PORT = int(os.environ.get("ICLOUD_BRIDGE_PORT", "8790"))
-STATE_DIR = Path(__file__).resolve().parents[2] / ".cache" / "icloud"
+# Inside the checkout on a developer's machine; under the mounted data folder in a container.
+STATE_DIR = (Path(os.environ["HEARTH_DATA"]) / "cache" if os.environ.get("HEARTH_DATA") else Path(__file__).resolve().parents[2] / ".cache") / "icloud"
 ACCOUNT_FILE = STATE_DIR / "account.json"  # which account to resume; no secrets
 TOKEN_FILE = STATE_DIR / "token"  # shared with the Hearth server so only it can call us
+
+# A Mac has a keychain to hold the password. A Linux container has only a plain file, so there
+# the password is not kept at all: the saved session carries on by itself, and when Apple
+# eventually ends it, you sign in again from Hearth.
+KEEP_PASSWORD = sys.platform == "darwin"
 
 lock = threading.Lock()  # the Apple library is not safe to call from two requests at once
 api: PyiCloudService | None = None
@@ -62,7 +69,13 @@ def resume() -> None:
         return
     try:
         saved = json.loads(ACCOUNT_FILE.read_text())["account"]
-        api = PyiCloudService(saved, cookie_directory=str(STATE_DIR), with_family=False)
+        if KEEP_PASSWORD:
+            api = PyiCloudService(saved, cookie_directory=str(STATE_DIR), with_family=False)
+        else:
+            # No stored password: carry on from the saved session alone. If Apple has ended
+            # it, this fails here without sending Apple anything, and you sign in again.
+            api = PyiCloudService(saved, cookie_directory=str(STATE_DIR), with_family=False, authenticate=False)
+            api.authenticate()
         account = saved
     except Exception as error:  # no stored password, expired session, Apple unreachable
         print(f"icloud: could not resume the saved session ({type(error).__name__}); sign in again from Hearth")
@@ -78,7 +91,8 @@ def sign_in(email: str, password: str) -> dict:
         return {"state": "bad_password"}
     account = email
     ACCOUNT_FILE.write_text(json.dumps({"account": email}))
-    store_password_in_keyring(email, password)
+    if KEEP_PASSWORD:
+        store_password_in_keyring(email, password)
     if api.requires_2fa:
         # Accounts that need a code requested (a text message, say) get one; for accounts
         # where Apple has already pushed a code to a trusted device this does nothing useful,

@@ -2,6 +2,7 @@
 // collection (public-domain works, free to use). Only artist names are sent to the museum.
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { cacheDir } from "./paths";
 
 export interface Artwork {
   title: string;
@@ -30,7 +31,7 @@ export const COLLECTIONS: Record<string, { name: string; artists: string[]; perA
 };
 
 const API = "https://collectionapi.metmuseum.org/public/collection/v1";
-const CACHE_DIR = join(import.meta.dir, "..", ".cache");
+const CACHE_DIR = cacheDir;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 const CANDIDATES_PER_ARTIST = 60;
 // The museum refuses clients that ask too fast, so requests go one at a time with a pause
