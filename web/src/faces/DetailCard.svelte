@@ -298,7 +298,8 @@
     position: absolute;
     inset: 0;
     z-index: 6;
-    background: rgba(0, 0, 20, 0.5);
+    background: rgba(0, 0, 10, 0.42);
+    animation: fade-in 220ms ease-out;
   }
   .card {
     position: absolute;
@@ -307,18 +308,20 @@
     top: 50%;
     transform: translate(-50%, -50%);
     box-sizing: border-box;
-    width: min(34rem, calc(100% - 2rem));
+    width: min(32rem, calc(100% - 2rem));
     max-height: calc(100% - 2rem);
     overflow-y: auto;
-    padding: 1.5rem;
-    border-radius: 1.5rem;
+    scrollbar-width: none;
+    padding: 1.4rem 1.5rem 1.5rem;
+    border-radius: var(--r-panel);
     display: flex;
     flex-direction: column;
-    gap: 1.2rem;
-    background: #1c1c26;
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-      0 2rem 5rem rgba(0, 0, 0, 0.45);
+    gap: 1.15rem;
+    background: var(--material);
+    backdrop-filter: var(--material-blur);
+    -webkit-backdrop-filter: var(--material-blur);
+    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--panel-shadow);
+    animation: panel-in 360ms var(--ease-out);
   }
   header {
     display: flex;
@@ -331,8 +334,9 @@
   }
   h2 {
     margin: 0;
-    font-size: 1.375rem;
+    font-size: 1.3125rem;
     font-weight: 700;
+    letter-spacing: -0.015em;
     line-height: 1.15;
   }
   .titles span,
@@ -340,26 +344,29 @@
   dt,
   .axis,
   .rows span {
-    font-size: 0.9375rem;
-    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.9rem;
+    color: var(--label-2);
   }
   .note {
     margin: 0;
   }
   .edit {
-    height: 2.75rem;
-    padding: 0 1.1rem;
-    border-radius: 0.8rem;
-    background: rgba(255, 255, 255, 0.13);
+    height: 2.25rem;
+    padding: 0 0.95rem;
+    border-radius: var(--r-control);
+    background: var(--fill);
+    font-size: 0.9375rem;
     font-weight: 600;
   }
   .done {
-    height: 2.75rem;
-    padding: 0 1.3rem;
-    border-radius: 0.8rem;
-    background: #fff;
-    color: #1c1c1e;
-    font-weight: 700;
+    height: 2.25rem;
+    padding: 0 1.05rem;
+    border-radius: var(--r-control);
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   .now {
     display: flex;
@@ -411,9 +418,10 @@
     gap: 0.4rem;
   }
   .caption {
-    font-size: 0.875rem;
+    padding-left: 0.15rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--label-2);
   }
   .row {
     display: flex;
@@ -427,16 +435,18 @@
     overflow: hidden;
     flex: 1;
     min-width: 5.5rem;
-    min-height: 3.25rem;
+    min-height: 2.875rem;
     padding: 0 1rem;
-    border-radius: 1.1rem;
-    background: rgba(255, 255, 255, 0.13);
-    font-size: 1rem;
+    border-radius: 0.85rem;
+    background: var(--fill);
+    font-size: 0.9375rem;
     font-weight: 600;
+    transition: background 160ms ease, color 160ms ease;
   }
   .act[aria-pressed="true"] {
-    background: #fff;
+    background: linear-gradient(180deg, #fff, #ececf2);
     color: #1c1c1e;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
   .act.danger {
     background: rgba(255, 159, 10, 0.3);
@@ -456,16 +466,17 @@
     appearance: none;
     -webkit-appearance: none;
     width: 100%;
-    height: 3.5rem;
+    height: 3.25rem;
     margin: 0;
-    border-radius: 1.2rem;
-    background: linear-gradient(90deg, #fff 0 var(--at, 0%), rgba(255, 255, 255, 0.16) var(--at, 0%) 100%);
+    border-radius: 1rem;
+    background: linear-gradient(90deg, #f5f5f8 0 var(--at, 0%), var(--fill) var(--at, 0%) 100%);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
     cursor: pointer;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 1px;
-    height: 3.5rem;
+    height: 3.25rem;
   }
   input[type="range"]::-moz-range-thumb {
     width: 1px;

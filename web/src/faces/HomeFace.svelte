@@ -324,11 +324,13 @@
     left: 50%;
     bottom: 1rem;
     transform: translateX(-50%);
-    min-height: 2.75rem;
-    padding: 0 1.2rem;
-    border-radius: 0.8rem;
-    background: #1c1c26;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    min-height: 2.5rem;
+    padding: 0 1.1rem;
+    border-radius: 0.9rem;
+    background: var(--material);
+    backdrop-filter: var(--material-blur);
+    -webkit-backdrop-filter: var(--material-blur);
+    box-shadow: inset 0 0 0 1px var(--hairline), var(--panel-shadow);
     font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
@@ -350,19 +352,21 @@
     justify-content: flex-end;
   }
   .grip svg {
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0 0.45rem 0.45rem 0;
     fill: none;
     stroke: #fff;
-    stroke-width: 2.6;
+    stroke-width: 3;
     stroke-linecap: round;
-    filter: drop-shadow(0 0.1rem 0.25rem rgba(0, 0, 30, 0.5));
-    transition: transform 140ms ease;
+    opacity: 0.55;
+    filter: drop-shadow(0 0.05rem 0.2rem rgba(0, 0, 30, 0.5));
+    transition: transform 140ms ease, opacity 140ms ease;
   }
   .grip:hover svg,
   .grip.active svg {
-    transform: scale(1.18);
-    stroke: var(--blue);
+    transform: scale(1.2);
+    opacity: 1;
   }
   .size {
     position: absolute;
@@ -370,9 +374,12 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    padding: 0.3rem 0.7rem;
-    border-radius: 0.6rem;
-    background: rgba(10, 10, 20, 0.82);
+    padding: 0.35rem 0.8rem;
+    border-radius: 0.7rem;
+    background: var(--material);
+    backdrop-filter: var(--material-blur);
+    -webkit-backdrop-filter: var(--material-blur);
+    box-shadow: inset 0 0 0 1px var(--hairline);
     font-size: 1rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -401,11 +408,13 @@
   }
   .remove :global(svg) {
     box-sizing: content-box;
-    padding: 0.35rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    padding: 0.3rem;
     border-radius: 50%;
-    background: #e9eaee;
-    color: #1c1c1e;
-    box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 30, 0.3);
+    background: rgba(72, 72, 78, 0.92);
+    color: #fff;
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25), 0 0.15rem 0.5rem rgba(0, 0, 20, 0.35);
   }
   .toolbar {
     position: absolute;
@@ -414,20 +423,27 @@
     bottom: 1rem;
     transform: translateX(-50%);
     display: flex;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    border-radius: 1.25rem;
-    background: #1c1c26;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    gap: 0.25rem;
+    padding: 0.35rem;
+    border-radius: 1.1rem;
+    background: var(--material);
+    backdrop-filter: var(--material-blur);
+    -webkit-backdrop-filter: var(--material-blur);
+    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--panel-shadow);
   }
   .toolbar button {
-    height: 2.75rem;
-    padding: 0 1.2rem;
+    height: 2.5rem;
+    padding: 0 1rem;
     border-radius: 0.8rem;
-    background: rgba(255, 255, 255, 0.14);
+    background: none;
     font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
+    transition: background 160ms ease;
+  }
+  .toolbar button:hover,
+  .toolbar button:active {
+    background: var(--fill);
   }
   /* Five buttons don't fit across a phone at full size: tighten them, and let the bar
      scroll sideways as a last resort rather than run off the screen. */
@@ -450,10 +466,11 @@
       display: none;
     }
   }
-  .toolbar .primary {
-    background: #fff;
-    color: #1c1c1e;
-    font-weight: 700;
+  .toolbar .primary,
+  .toolbar .primary:hover {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   @keyframes shiver {
     from {

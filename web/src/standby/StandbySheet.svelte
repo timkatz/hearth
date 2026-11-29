@@ -258,23 +258,25 @@
     padding-bottom: 0.2rem;
   }
   .tabs button {
-    height: 2.4rem;
-    padding: 0 0.95rem;
-    border-radius: 0.7rem;
-    background: rgba(255, 255, 255, 0.1);
-    font-size: 0.9375rem;
+    height: 2.125rem;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    background: var(--fill);
+    font-size: 0.875rem;
     font-weight: 600;
+    transition: background 160ms ease;
   }
   .tabs button[aria-selected="true"] {
-    background: var(--blue);
+    background: var(--accent);
     color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   /* On the preview, every part can be tapped, and the one being edited is outlined. */
   .preview :global([data-part]) {
     cursor: pointer;
   }
   .preview :global(.part-chosen) {
-    outline: 0.7cqh solid var(--blue);
+    outline: 0.7cqh solid var(--accent);
     outline-offset: -0.7cqh;
   }
   .preview :global(.part-chosen:not(.sb)) {
@@ -287,35 +289,38 @@
     gap: 0.35rem;
   }
   .kinds button {
-    height: 2.25rem;
+    height: 2.125rem;
     padding: 0 0.75rem;
-    border-radius: 0.65rem;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.62rem;
+    background: var(--fill);
     font-size: 0.875rem;
     font-weight: 600;
     text-transform: capitalize;
+    transition: background 160ms ease;
   }
   .kinds button[aria-pressed="true"] {
-    background: #fff;
+    background: linear-gradient(180deg, #fff, #ececf2);
     color: #1c1c1e;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
   .hint {
     font-size: 0.8125rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--label-3);
   }
   .options .segments.wrap.small {
-    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    /* as many across as fit, so six short choices sit on one row */
+    grid-template-columns: repeat(auto-fit, minmax(4.4rem, 1fr));
   }
   .match {
-    height: 3rem;
-    padding: 0 1.1rem;
-    border-radius: 0.8rem;
-    background: rgba(255, 255, 255, 0.12);
-    font-size: 0.9375rem;
+    height: 2.5rem;
+    padding: 0 0.95rem;
+    border-radius: 999px;
+    background: var(--fill);
+    font-size: 0.875rem;
     font-weight: 600;
   }
   .match[aria-pressed="true"] {
-    background: #fff;
+    background: linear-gradient(180deg, #fff, #ececf2);
     color: #1c1c1e;
   }
   .fonts {
@@ -325,15 +330,16 @@
   }
   .fonts button {
     padding: 0.6rem 0.4rem 0.55rem;
-    border-radius: 0.9rem;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.85rem;
+    background: var(--fill);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.15rem;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--ink-2);
+    color: var(--label-2);
+    transition: background 160ms ease;
   }
   .fonts .sample {
     font-size: 1.9rem;
@@ -342,11 +348,12 @@
     color: var(--ink);
   }
   .fonts button[aria-pressed="true"] {
-    background: #fff;
-    color: #55555c;
+    background: var(--fill-selected);
+    color: #fff;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
   }
   .fonts button[aria-pressed="true"] .sample {
-    color: #1c1c1e;
+    color: #fff;
   }
   .facts {
     display: grid;
@@ -354,10 +361,10 @@
     gap: 0.5rem;
   }
   .fact {
-    height: 2.9rem;
+    height: 2.875rem;
     padding: 0 0.9rem;
-    border-radius: 0.9rem;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.85rem;
+    background: var(--fill);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -365,27 +372,28 @@
     font-weight: 600;
   }
   .track {
-    width: 2.9rem;
-    height: 1.75rem;
-    padding: 0.15rem;
+    width: 3.1875rem;
+    height: 1.9375rem;
+    padding: 2px;
     box-sizing: border-box;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.22);
-    transition: background 180ms ease;
+    background: rgba(120, 120, 128, 0.4);
+    transition: background 200ms ease;
   }
   .knob {
     display: block;
-    width: 1.45rem;
-    height: 1.45rem;
+    width: 1.6875rem;
+    height: 1.6875rem;
     border-radius: 50%;
     background: #fff;
-    transition: transform 180ms ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    transition: transform 220ms var(--ease-out);
   }
   .fact[aria-checked="true"] .track {
     background: #30d158;
   }
   .fact[aria-checked="true"] .knob {
-    transform: translateX(1.15rem);
+    transform: translateX(1.25rem);
   }
   /* Collection names are long: let them wrap onto rows instead of running off the sheet. */
   .options .segments.wrap {

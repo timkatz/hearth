@@ -33,8 +33,8 @@
 <style>
   .patterns {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
-    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: 0.9rem 0.75rem;
   }
   .pattern {
     padding: 0;
@@ -42,16 +42,27 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--label-2);
   }
   .thumb {
     width: 100%;
     aspect-ratio: 1.6;
-    border-radius: 0.9rem;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    border-radius: 0.8rem;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0.3rem 0.8rem -0.3rem rgba(0, 0, 0, 0.5);
+    transition: transform 180ms var(--ease-out);
+  }
+  .pattern:active .thumb {
+    transform: scale(0.96);
+  }
+  .pattern[aria-pressed="true"] {
+    color: #fff;
+    font-weight: 600;
   }
   .pattern[aria-pressed="true"] .thumb {
-    box-shadow: 0 0 0 3px #fff;
+    box-shadow:
+      0 0 0 2.5px rgba(28, 28, 34, 1),
+      0 0 0 4.5px #fff;
   }
 </style>

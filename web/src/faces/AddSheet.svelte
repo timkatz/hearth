@@ -19,13 +19,19 @@
     const entity = (candidates.find((e) => !used.has(e.id)) ?? candidates[0])?.id;
     ui.sheet = { kind: "widget", id: addWidget(kind.type, kind.size, entity) };
   }
+  // Each kind's icon sits on its own color, the way settings icons do.
+  const COLORS: Record<string, string> = {
+    clock: "#ff9f0a", light: "#f5b800", climate: "#ff6b35", lock: "#30b455", cover: "#2fae96", fan: "#32a9c2",
+    vacuum: "#5e5ce6", energy: "#f0a000", scene: "#bf5af2", media: "#ff375f", calendar: "#ff453a", list: "#0a84ff",
+    camera: "#8e8e93", weather: "#2f9bd6",
+  };
 </script>
 
 <Sheet title="Add a widget" onclose={() => (ui.sheet = null)}>
   <div class="kinds">
     {#each KINDS as kind (kind.type)}
       <button onclick={() => add(kind)}>
-        <Icon name={kind.icon} size="1.9rem" />
+        <span class="chip" style:background={COLORS[kind.type] ?? "#636366"}><Icon name={kind.icon} size="1.35rem" /></span>
         <span>{kind.name}</span>
       </button>
     {/each}
@@ -35,21 +41,37 @@
 <style>
   .kinds {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.6rem;
   }
   button {
-    height: 6.5rem;
-    padding: 0.5rem;
-    border-radius: 1.3rem;
-    background: rgba(255, 255, 255, 0.12);
+    height: 5.75rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 1.05rem;
+    background: var(--fill);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
+    align-items: flex-start;
+    justify-content: space-between;
+    text-align: left;
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.15;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: background 160ms ease, transform 160ms var(--ease-out);
+  }
+  button:active {
+    transform: scale(0.97);
+    background: var(--fill-hover);
+  }
+  .chip {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.25);
   }
 </style>

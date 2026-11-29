@@ -146,11 +146,11 @@
     position: relative;
   }
   .quiet {
-    height: 2.75rem;
-    padding: 0 1.2rem;
-    border-radius: 0.8rem;
-    background: rgba(255, 255, 255, 0.14);
-    font-size: 0.94rem;
+    height: 2.25rem;
+    padding: 0 0.95rem;
+    border-radius: var(--r-control);
+    background: var(--fill);
+    font-size: 0.875rem;
     font-weight: 600;
   }
   .caption {
@@ -158,13 +158,19 @@
     left: 50%;
     bottom: 1rem;
     transform: translateX(-50%);
-    padding: 0.55rem 1.1rem;
-    border-radius: 0.8rem;
-    background: rgba(20, 20, 30, 0.82);
-    font-size: 0.9375rem;
+    box-sizing: border-box;
+    max-width: calc(100% - 2rem);
+    padding: 0.5rem 1rem;
+    border-radius: 0.85rem;
+    background: var(--material);
+    backdrop-filter: var(--material-blur);
+    -webkit-backdrop-filter: var(--material-blur);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    font-size: 0.875rem;
     font-weight: 600;
-    white-space: nowrap;
+    text-align: center;
     pointer-events: none;
+    animation: fade-in 400ms ease-out;
   }
   .standby {
     position: relative;
@@ -179,7 +185,7 @@
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    background: #0b0c12;
+    background: radial-gradient(120% 90% at 50% 0%, #17181f 0%, #07070a 70%);
   }
   header {
     display: flex;
@@ -189,17 +195,19 @@
   }
   h1 {
     margin: 0;
-    font-size: 1.5rem;
-    font-weight: 600;
+    font-size: 1.625rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
   .done {
-    height: 2.75rem;
-    padding: 0 1.4rem;
-    border-radius: 0.8rem;
-    background: var(--tile-on);
-    color: var(--ink-on);
-    font-size: 0.94rem;
+    height: 2.25rem;
+    padding: 0 1.05rem;
+    border-radius: var(--r-control);
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.9375rem;
     font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
   .strip {
     flex: 1;
@@ -231,7 +239,7 @@
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
   }
   .card.current .preview {
-    box-shadow: 0 0 0 4px var(--blue);
+    box-shadow: 0 0 0 3px #07070a, 0 0 0 5.5px var(--accent), 0 1.5rem 3rem -1rem rgba(0, 0, 0, 0.7);
   }
   .full {
     display: block;
@@ -251,8 +259,8 @@
   .badge {
     padding: 0.15rem 0.55rem;
     border-radius: 0.45rem;
-    background: var(--blue);
-    font-size: 0.75rem;
+    background: var(--accent);
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;
