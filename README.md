@@ -106,6 +106,6 @@ bun run check    # type check, including Svelte components
 ## Not built yet
 
 - Voice, through Home Assistant Assist
-- Native iOS, macOS and tvOS apps, and the Android shell for Fire tablets
+- Native iOS and macOS apps (the Apple TV app has begun, in `apple/`), and the Android shell for Fire tablets
 - Per-face fonts and widget slots on standby faces
 - A sign-in for Hearth itself

@@ -1,0 +1,6 @@
+// Shared build settings. Placeholders only: your own values go in Local.xcconfig
+// (gitignored), which overrides these. Copy Example.xcconfig to start.
+HEARTH_BUNDLE_PREFIX = com.example
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

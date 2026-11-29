@@ -1,0 +1,33 @@
+name: Hearth
+options:
+  deploymentTarget:
+    tvOS: "18.0"
+  createIntermediateGroups: true
+# Signing identity and bundle prefix: Hearth.xcconfig holds placeholders and optionally
+# includes Local.xcconfig (gitignored), which is where your own values go.
+configFiles:
+  Debug: Hearth.xcconfig
+  Release: Hearth.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: Hearth
+    INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+targets:
+  HearthTV:
+    type: application
+    platform: tvOS
+    sources: [TV, Shared]
+    settings:
+      base:
+        PRODUCT_NAME: Hearth
+        PRODUCT_BUNDLE_IDENTIFIER: $(HEARTH_BUNDLE_PREFIX).hearth.tv
+        INFOPLIST_FILE: TV/Info.plist
+        TARGETED_DEVICE_FAMILY: "3"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark

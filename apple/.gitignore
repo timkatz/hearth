@@ -1,0 +1,5 @@
+# Per-developer signing identity and bundle prefix (copy Example.xcconfig).
+Local.xcconfig
+build/
+Hearth.xcodeproj/xcuserdata/
+Hearth.xcodeproj/project.xcworkspace/xcuserdata/

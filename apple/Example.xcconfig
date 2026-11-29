@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig (gitignored) and fill in your own values.
+// Never commit a real team id or bundle prefix.
+HEARTH_BUNDLE_PREFIX = com.yourname
+DEVELOPMENT_TEAM = ABCDE12345
