@@ -10,7 +10,11 @@ struct TileView: View {
     @State private var confirming = false
     @State private var adjusting = false
 
-    private var entity: Entity? { model.home.live(widget.entity) }
+    /// A scene has no real state (Home Assistant reports when it last ran, or "unknown"), so it
+    /// counts as reachable whenever it exists.
+    private var entity: Entity? {
+        widget.type == "scene" ? model.home.entity(widget.entity).flatMap { $0.state == "unavailable" ? nil : $0 } : model.home.live(widget.entity)
+    }
     private var title: String { widget.name ?? model.home.entity(widget.entity)?.name ?? "" }
 
     /// Lit tiles turn white: a light or fan that is on, a door that is open.
