@@ -114,7 +114,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="scrim" onclick={close}></div>
-<div class="card" class:big={widget?.type === "camera"} role="dialog" aria-label={title}>
+<div class="card" class:theatre={widget?.type === "camera"} role="dialog" aria-label={title}>
   <header>
     {#if kind}<Icon name={kind.icon} size="2rem" />{/if}
     <div class="titles">
@@ -513,10 +513,10 @@
     font-weight: 600;
   }
   /* A camera gets nearly the whole screen. */
-  .card.big {
+  .card.theatre {
     width: min(78rem, calc(100% - 2rem));
   }
-  .card.big .live {
+  .card.theatre .live {
     aspect-ratio: auto;
     max-height: 70cqh;
     object-fit: contain;

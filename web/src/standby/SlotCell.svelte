@@ -104,6 +104,19 @@
   {:else if kind === "solar"}
     <span class="big small">{s.solar ?? "–"}</span>
     <span class="label">Solar now</span>
+  {:else if kind === "solar-ring" || kind === "day-ring"}
+    <!-- a ring that fills: solar against a 6 kW roof, or the day from midnight to midnight -->
+    {@const part = kind === "solar-ring" ? Math.max(0, Math.min(1, (s.solarValue ?? 0) / 6)) : (now.getHours() * 60 + now.getMinutes()) / 1440}
+    <div class="ring">
+      <svg viewBox="-50 -50 100 100" aria-hidden="true">
+        <circle r="42" class="track" />
+        <circle r="42" class="fill" class:sun={kind === "solar-ring"} stroke-dasharray="{Math.max(0.01, part) * 263.9} 263.9" transform="rotate(-90)" />
+      </svg>
+      <span class="ring-text">
+        <b>{kind === "solar-ring" ? (s.solarValue === undefined ? "–" : Math.round(s.solarValue * 10) / 10) : `${Math.round(part * 100)}%`}</b>
+        <small>{kind === "solar-ring" ? "kW" : "of day"}</small>
+      </span>
+    </div>
   {:else if kind === "doors"}
     <span class="label">Doors</span>
     <span class="value">{s.doors ?? "No locks"}</span>
@@ -163,6 +176,49 @@
   svg {
     height: 100%;
     width: 100%;
+  }
+  .ring {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .ring svg {
+    position: absolute;
+    inset: 0;
+  }
+  .track,
+  .fill {
+    fill: none;
+    stroke-width: 9;
+  }
+  .track {
+    stroke: color-mix(in srgb, var(--ink, #fff) 16%, transparent);
+  }
+  .fill {
+    stroke: var(--accent, var(--ink, #fff));
+    stroke-linecap: round;
+  }
+  .fill.sun {
+    stroke: #ffd60a;
+  }
+  .ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .ring-text b {
+    font-family: var(--font-rounded);
+    font-size: 26cqmin;
+    font-weight: 700;
+  }
+  .ring-text small {
+    font-size: 11cqmin;
+    font-weight: 600;
+    color: var(--soft, currentColor);
   }
   .value {
     font-size: 15cqmin;

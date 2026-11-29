@@ -4,6 +4,7 @@ import type { StandbyProps } from "../types";
 import Art from "./Art.svelte";
 import Aurora from "./Aurora.svelte";
 import Calendar from "./Calendar.svelte";
+import Complications from "./Complications.svelte";
 import Day from "./Day.svelte";
 import Digital from "./Digital.svelte";
 import Duo from "./Duo.svelte";
@@ -15,7 +16,6 @@ import Neon from "./Neon.svelte";
 import Night from "./Night.svelte";
 import Analog from "./Analog.svelte";
 import Rings from "./Rings.svelte";
-import Rugged from "./Rugged.svelte";
 import Solar from "./Solar.svelte";
 import Stacked from "./Stacked.svelte";
 import Tall from "./Tall.svelte";
@@ -72,11 +72,10 @@ const ANALOG_CHOICES: FaceChoice[] = [
   { id: "date", name: "Date", values: pick("Shown", "Hidden"), initial: "shown", part: "Extras" },
 ];
 
-const RUGGED_CHOICES: FaceChoice[] = [
-  { id: "display", name: "Display", values: pick("Positive", "Negative", "Amber", "Blue", "Green"), initial: "positive", part: "Display" },
-  { id: "hours", name: "Hours", values: pick("12 hour", "24 hour"), initial: "12-hour", part: "Display" },
-  { id: "case", name: "Case", values: pick("Black", "Olive", "White", "Red", "Color"), initial: "black", part: "Case" },
-  { id: "shape", name: "Shape", values: pick("Square", "Round"), initial: "square", part: "Case" },
+const COMPLICATION_CHOICES: FaceChoice[] = [
+  { id: "layout", name: "Layout", values: pick("Dial", "Modules"), initial: "dial", part: "Layout" },
+  { id: "ground", name: "Background", values: pick("Black", "Color"), initial: "black", part: "Layout" },
+  { id: "dial", name: "Dial", values: pick("Ticks", "Numerals", "Clean"), initial: "ticks", part: "Dial" },
 ];
 
 const TALL_CHOICES: FaceChoice[] = [
@@ -118,7 +117,15 @@ export interface StandbyFace {
 
 export const standbyFaces: StandbyFace[] = [
   { id: "numerals", name: "Analog", component: Analog, color: true, font: true, choices: ANALOG_CHOICES },
-  { id: "rugged", name: "Sport Watch", component: Rugged, color: true, choices: RUGGED_CHOICES },
+  {
+    id: "complications",
+    name: "Complications",
+    component: Complications,
+    color: true,
+    font: true,
+    slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right", "Centre"], defaults: ["date", "weather", "solar-ring", "inside", "next"] },
+    choices: COMPLICATION_CHOICES,
+  },
   {
     id: "widgets",
     name: "Widgets",

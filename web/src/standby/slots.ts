@@ -13,6 +13,8 @@ export const SLOT_KINDS = [
   { id: "music", name: "Music" },
   { id: "next", name: "Next event" },
   { id: "solar", name: "Solar" },
+  { id: "solar-ring", name: "Solar gauge" },
+  { id: "day-ring", name: "Day so far" },
   { id: "doors", name: "Doors" },
   { id: "none", name: "Empty" },
 ] as const;
