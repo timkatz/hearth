@@ -2,6 +2,7 @@
   // The whole day as one curve: above the horizon line while the sun is up, below it at
   // night, with the sun sitting on the curve at the current time. Solar production,
   // sunrise, sunset and day length are set out underneath.
+  import { clockStyle } from "../../lib/format";
   import { num, timeText } from "../../lib/format";
   import { home } from "../../lib/home.svelte";
   import type { StandbyProps } from "../types";
@@ -47,7 +48,7 @@
   const clock = (h: number) => {
     const d = new Date(now);
     d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0);
-    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !clockStyle.hour24 });
   };
   let dayLength = $derived.by(() => {
     const minutes = Math.round((set - rise) * 60);

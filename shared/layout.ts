@@ -49,6 +49,8 @@ export type Context = z.infer<typeof Context>;
 export const Layout = z.object({
   faces: z.array(Face).min(1),
   context: Context,
+  // Times are shown on a 24-hour clock everywhere.
+  clock24: z.boolean().default(false),
   // Where Hearth's own weather is for, when the home has no weather source of its own.
   weather: z.object({ name: z.string(), latitude: z.number(), longitude: z.number(), unit: z.enum(["F", "C"]).default("F") }).optional(),
   standby: z.object({

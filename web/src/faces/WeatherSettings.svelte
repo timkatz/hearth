@@ -112,7 +112,7 @@
     margin: 0;
     font-size: 1rem;
     line-height: 1.35;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--label-2);
   }
   .note.small {
     font-size: 0.875rem;
@@ -142,8 +142,8 @@
   .found button {
     min-height: 2.75rem;
     padding: 0 0.9rem;
-    border-radius: 0.8rem;
-    background: rgba(255, 255, 255, 0.1);
+    border-radius: var(--r-control);
+    background: var(--fill);
     text-align: left;
     font-size: 1rem;
     font-weight: 600;

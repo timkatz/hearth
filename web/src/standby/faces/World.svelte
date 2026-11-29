@@ -1,5 +1,6 @@
 <script lang="ts">
   // Four places at once, each on its own pane of glass. Home is the lit one.
+  import { clockStyle } from "../../lib/format";
   import type { StandbyProps } from "../types";
 
   let { now }: StandbyProps = $props();
@@ -10,7 +11,7 @@
     { label: "London", zone: "Europe/London" },
     { label: "Tokyo", zone: "Asia/Tokyo" },
   ];
-  const time = (zone?: string) => now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone });
+  const time = (zone?: string) => now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone, hour12: !clockStyle.hour24 });
   const day = (zone?: string) => now.toLocaleDateString("en-US", { weekday: "long", timeZone: zone });
 </script>
 
@@ -19,7 +20,7 @@
     {@const [clock, ampm] = time(z.zone).split(" ")}
     <div class="pane glass-edge" class:home={!z.zone}>
       <span class="place">{z.label}</span>
-      <span class="time">{clock}<small>{ampm}</small></span>
+      <span class="time">{clock}{#if ampm}<small>{ampm}</small>{/if}</span>
       <span class="day">{day(z.zone)}</span>
     </div>
   {/each}

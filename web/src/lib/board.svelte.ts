@@ -1,4 +1,5 @@
 // The layout this screen is showing, loaded from the server and saved back when it changes.
+import { clockStyle } from "./format";
 import { entityIds, type Layout, type Widget } from "../../../shared/layout";
 import { home } from "./home.svelte";
 import { patternById, tintById } from "./wallpapers";
@@ -10,6 +11,7 @@ export async function loadBoard() {
     const response = await fetch("/api/layout");
     if (!response.ok) throw new Error(`The server answered ${response.status}`);
     board.layout = await response.json();
+    clockStyle.hour24 = !!board.layout?.clock24;
     home.subscribe(entityIds(board.layout!));
   } catch (error) {
     board.error = error instanceof Error ? error.message : String(error);

@@ -1,5 +1,6 @@
 <script lang="ts">
   // What's coming up on a calendar: as many events as fit, soonest first.
+  import { clockStyle } from "../lib/format";
   import type { Widget } from "../../../shared/layout";
   import type { CalendarEvent } from "../../../shared/protocol";
   import { home } from "../lib/home.svelte";
@@ -21,7 +22,7 @@
     const start = new Date(event.allDay ? `${event.start.slice(0, 10)}T00:00` : event.start);
     const today = new Date().setHours(0, 0, 0, 0);
     const days = Math.round((new Date(start).setHours(0, 0, 0, 0) - today) / DAY_MS);
-    const time = event.allDay ? "" : ` ${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+    const time = event.allDay ? "" : ` ${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: !clockStyle.hour24 })}`;
     if (days <= 0) return `Today${time}`;
     if (days === 1) return `Tomorrow${time}`;
     if (days < 7) return start.toLocaleDateString(undefined, { weekday: "long" }) + time;

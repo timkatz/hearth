@@ -108,7 +108,7 @@
     margin: 0;
     font-size: 0.9375rem;
     line-height: 1.35;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--label-2);
   }
   .note.warn {
     color: #ffb340;
@@ -123,11 +123,11 @@
   }
   /* The sheet styles text fields; a password field should match them. */
   input[type="password"] {
-    height: 2.75rem;
-    padding: 0 0.9rem;
+    height: 2.5rem;
+    padding: 0 0.85rem;
     border: 0;
-    border-radius: 0.9rem;
-    background: rgba(255, 255, 255, 0.12);
+    border-radius: var(--r-control);
+    background: var(--fill);
     color: #fff;
     font: inherit;
     font-size: 1rem;

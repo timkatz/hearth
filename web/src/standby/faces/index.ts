@@ -90,6 +90,9 @@ const RINGS_CHOICES: FaceChoice[] = [
   { id: "key", name: "Ring names", values: pick("Shown", "Hidden"), initial: "shown", part: "Key" },
 ];
 
+// A line along the bottom that the simpler clock faces can carry.
+const ALSO: FaceChoice = { id: "also", name: "Along the bottom", values: pick("Nothing", "Date", "Weather", "Next event"), initial: "nothing", part: "Extras" };
+
 const WIDGET_CHOICES: FaceChoice[] = [
   { id: "layout", name: "Layout", values: pick("Four", "Three", "Two"), initial: "four", part: "Layout" },
   { id: "ground", name: "Background", values: pick("Color", "Black"), initial: "color", part: "Layout" },
@@ -139,14 +142,14 @@ export const standbyFaces: StandbyFace[] = [
   { id: "tall", name: "Tall", component: Tall, color: true, choices: TALL_CHOICES },
   { id: "art", name: "Art", component: Art, font: true, art: true, choices: ART_CHOICES },
   { id: "landscape", name: "Landscape", component: Landscape, font: true, color: true, choices: LANDSCAPE_CHOICES },
-  { id: "duo", name: "Duo", component: Duo, color: true },
-  { id: "neon", name: "Neon", component: Neon, color: true },
+  { id: "duo", name: "Duo", component: Duo, color: true, choices: [ALSO] },
+  { id: "neon", name: "Neon", component: Neon, color: true, choices: [ALSO] },
   { id: "weather", name: "Weather", component: Weather, font: true, facts: ["weather", "inside"], choices: WEATHER_CHOICES },
   { id: "calendar", name: "Calendar", component: Calendar, font: true, facts: ["next"] },
-  { id: "day", name: "Day", component: Day, font: true },
+  { id: "day", name: "Day", component: Day, font: true, choices: [ALSO] },
   { id: "digital", name: "Digital", component: Digital, color: true, font: true, facts: ["weather", "next", "inside", "doors", "playing", "solar"] },
   { id: "stacked", name: "Stacked", component: Stacked, color: true, font: true },
-  { id: "flip", name: "Flip", component: Flip, font: true },
+  { id: "flip", name: "Flip", component: Flip, font: true, choices: [ALSO] },
   { id: "words", name: "Words", component: Words, color: true, font: true },
   { id: "rings", name: "Rings", component: Rings, color: true, font: true, choices: RINGS_CHOICES },
   { id: "world", name: "World", component: World, color: true, font: true },
@@ -159,7 +162,7 @@ export const standbyFaces: StandbyFace[] = [
     slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right"], defaults: ["weather", "next", "inside", "solar"] },
   },
   { id: "solar", name: "Solar", component: Solar, font: true },
-  { id: "aurora", name: "Aurora", component: Aurora },
-  { id: "float", name: "Float", component: Float, color: true, font: true },
-  { id: "night", name: "Night", component: Night },
+  { id: "aurora", name: "Aurora", component: Aurora, choices: [ALSO] },
+  { id: "float", name: "Float", component: Float, color: true, font: true, choices: [ALSO] },
+  { id: "night", name: "Night", component: Night, choices: [ALSO] },
 ];

@@ -11,7 +11,7 @@
     <div class="card">{t.hour}<i></i></div>
     <div class="card">{t.minute}<i></i></div>
   </div>
-  <div class="foot">{t.ampm} · {dateText(now)}</div>
+  <div class="foot">{t.ampm ? `${t.ampm} · ` : ""}{dateText(now)}</div>
 </div>
 
 <style>
