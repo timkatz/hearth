@@ -65,6 +65,8 @@ export const Layout = z.object({
           font: z.string().optional(),
           hide: z.array(z.string()).optional(),
           art: z.string().optional(),
+          // What sits in each of the face's widget slots, in reading order.
+          slots: z.array(z.string()).optional(),
         }),
       )
       .default({}),

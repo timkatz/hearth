@@ -11,6 +11,7 @@
   import type { StandbyFace } from "./faces";
   import FaceView from "./FaceView.svelte";
   import { FACE_FONTS } from "./fonts";
+  import { SLOT_KINDS } from "./slots";
 
   let { face, context }: { face: StandbyFace; context: Context } = $props();
 
@@ -25,7 +26,12 @@
   const collections = remote<{ id: string; name: string }[]>(() => "/api/art", () => null, 3600_000);
 
   let look = $derived(faceLook(face.id));
-  let nothing = $derived(!face.color && !face.font && !face.facts?.length && !face.art);
+  let nothing = $derived(!face.color && !face.font && !face.facts?.length && !face.art && !face.slots);
+
+  let slots = $derived(face.slots ? face.slots.defaults.map((fallback, i) => look.slots?.[i] ?? fallback) : []);
+  function setSlot(index: number, kind: string) {
+    setFaceOption(face.id, { slots: slots.map((current, i) => (i === index ? kind : current)) });
+  }
 
   function toggle(fact: string) {
     const hide = look.hide.includes(fact) ? look.hide.filter((f) => f !== fact) : [...look.hide, fact];
@@ -38,6 +44,22 @@
     <div class="preview"><div class="full"><FaceView {face} now={clock.now} {context} /></div></div>
 
     <div class="options">
+      {#if face.slots}
+        <div class="group">
+          <span class="label">Widgets</span>
+          <div class="slots">
+            {#each face.slots.names as name, i (i)}
+              <label>
+                <span>{name}</span>
+                <select value={slots[i]} onchange={(event) => setSlot(i, event.currentTarget.value)}>
+                  {#each SLOT_KINDS as kind (kind.id)}<option value={kind.id}>{kind.name}</option>{/each}
+                </select>
+              </label>
+            {/each}
+          </div>
+        </div>
+      {/if}
+
       {#if face.color}
         <div class="group">
           <span class="label">Color</span>
@@ -152,10 +174,27 @@
       transform: scale(0.6, 0.26);
     }
   }
+  /* Laid out like the face: two across, two down. */
+  .slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .slots label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .slots select {
+    width: 100%;
+  }
   .match {
     height: 3rem;
     padding: 0 1.1rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(255, 255, 255, 0.12);
     font-size: 0.9375rem;
     font-weight: 600;

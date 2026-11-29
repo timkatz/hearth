@@ -103,7 +103,7 @@
     bottom: max(0.35rem, env(safe-area-inset-bottom));
     transform: translateX(-50%);
     padding: 0.3rem 0.8rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(255, 69, 58, 0.92);
     font-size: 0.75rem;
     font-weight: 600;

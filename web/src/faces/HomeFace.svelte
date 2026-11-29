@@ -262,7 +262,7 @@
     transform: translateX(-50%);
     min-height: 2.75rem;
     padding: 0 1.2rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: #1c1c26;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
     font-size: 0.9375rem;
@@ -301,14 +301,14 @@
     display: flex;
     gap: 0.5rem;
     padding: 0.5rem;
-    border-radius: 999px;
+    border-radius: 1.25rem;
     background: #1c1c26;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   }
   .toolbar button {
     height: 2.75rem;
     padding: 0 1.2rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(255, 255, 255, 0.14);
     font-size: 0.9375rem;
     font-weight: 600;

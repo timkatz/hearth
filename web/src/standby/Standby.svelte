@@ -115,7 +115,7 @@
   .quiet {
     height: 2.75rem;
     padding: 0 1.2rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(255, 255, 255, 0.14);
     font-size: 0.94rem;
     font-weight: 600;
@@ -126,7 +126,7 @@
     bottom: 1rem;
     transform: translateX(-50%);
     padding: 0.55rem 1.1rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(20, 20, 30, 0.82);
     font-size: 0.9375rem;
     font-weight: 600;
@@ -162,7 +162,7 @@
   .done {
     height: 2.75rem;
     padding: 0 1.4rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: var(--tile-on);
     color: var(--ink-on);
     font-size: 0.94rem;

@@ -25,7 +25,7 @@
   /* The rim itself: brightest where the light lands, fading round, catching again opposite. */
   --glass-edge: linear-gradient(140deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.28) 22%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.2) 78%, rgba(255, 255, 255, 0.7) 100%);
   --tile-on: rgba(255, 255, 255, 0.93);
-  --radius-tile: 2.1rem;
+  --radius-tile: 1.6rem;
 
   /* A face is drawn in one color family. These are the default (periwinkle) values;
      .tint-* classes below swap them. --tint-ink is the text color on a lit tile. */
@@ -83,37 +83,36 @@ html {
     radial-gradient(70% 70% at 60% 108%, var(--wp-cool) 0%, rgba(0, 0, 0, 0) 70%),
     color-mix(in srgb, var(--tint-deep) 62%, #05061a);
 }
-/* Folds: a few planes of tone meeting at shallow angles. */
+/* Folds: cloth lying in a few soft pleats, with no hard edges. */
 .wp-folds {
   background:
     var(--grain),
-    linear-gradient(128deg, rgba(255, 255, 255, 0.13) 0 18%, rgba(255, 255, 255, 0) 18.2%),
-    linear-gradient(128deg, rgba(0, 0, 40, 0) 0 34%, rgba(0, 0, 40, 0.1) 34.2% 52%, rgba(0, 0, 40, 0) 52.2%),
-    linear-gradient(52deg, rgba(255, 255, 255, 0) 0 60%, rgba(255, 255, 255, 0.09) 60.2% 78%, rgba(255, 255, 255, 0) 78.2%),
-    linear-gradient(52deg, rgba(0, 0, 40, 0.11) 0 22%, rgba(0, 0, 40, 0) 22.2%),
+    linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 22%, rgba(0, 0, 40, 0.3) 36%, rgba(0, 0, 40, 0) 48%, rgba(255, 255, 255, 0.16) 62%, rgba(255, 255, 255, 0) 76%, rgba(0, 0, 40, 0.32) 100%),
+    linear-gradient(62deg, rgba(0, 0, 40, 0.22) 0%, rgba(0, 0, 40, 0) 30%, rgba(255, 255, 255, 0.1) 55%, rgba(255, 255, 255, 0) 80%),
     var(--wp-base);
 }
-/* Waves: slow overlapping swells along the bottom. */
+/* Waves: fine strands flowing across together. */
 .wp-waves {
   background:
     var(--grain),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='none'%3E%3Cpath d='M0 250C220 180 420 330 660 250S1000 150 1200 230V0H0Z' fill='white' fill-opacity='.06'/%3E%3Cpath d='M0 520C200 440 380 600 620 520S1000 420 1200 500V800H0Z' fill='white' fill-opacity='.10'/%3E%3Cpath d='M0 600C240 520 420 680 700 600S1040 520 1200 590V800H0Z' fill='white' fill-opacity='.09'/%3E%3Cpath d='M0 690C260 620 480 740 760 680S1060 630 1200 680V800H0Z' fill='%23000028' fill-opacity='.16'/%3E%3C/svg%3E") 0 0 / 100% 100%,
-    var(--wp-base);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white' stroke-width='1.6' vector-effect='non-scaling-stroke'%3E%3Cpath d='M-50 120C250 50 450 190 700 106S1050 50 1250 144' stroke-opacity='0.100'/%3E%3Cpath d='M-50 140C250 67 450 213 700 125S1050 67 1250 166' stroke-opacity='0.117'/%3E%3Cpath d='M-50 160C250 84 450 236 700 145S1050 84 1250 187' stroke-opacity='0.135'/%3E%3Cpath d='M-50 180C250 101 450 259 700 164S1050 101 1250 208' stroke-opacity='0.152'/%3E%3Cpath d='M-50 200C250 118 450 282 700 184S1050 118 1250 229' stroke-opacity='0.169'/%3E%3Cpath d='M-50 220C250 135 450 305 700 203S1050 135 1250 250' stroke-opacity='0.187'/%3E%3Cpath d='M-50 240C250 152 450 328 700 222S1050 152 1250 271' stroke-opacity='0.204'/%3E%3Cpath d='M-50 260C250 169 450 351 700 242S1050 169 1250 292' stroke-opacity='0.221'/%3E%3Cpath d='M-50 280C250 186 450 374 700 261S1050 186 1250 313' stroke-opacity='0.239'/%3E%3Cpath d='M-50 300C250 203 450 397 700 281S1050 203 1250 334' stroke-opacity='0.256'/%3E%3Cpath d='M-50 320C250 220 450 420 700 300S1050 220 1250 355' stroke-opacity='0.273'/%3E%3Cpath d='M-50 340C250 237 450 443 700 319S1050 237 1250 376' stroke-opacity='0.291'/%3E%3Cpath d='M-50 360C250 254 450 466 700 339S1050 254 1250 397' stroke-opacity='0.308'/%3E%3Cpath d='M-50 380C250 271 450 489 700 358S1050 271 1250 418' stroke-opacity='0.325'/%3E%3Cpath d='M-50 400C250 288 450 512 700 378S1050 288 1250 439' stroke-opacity='0.343'/%3E%3Cpath d='M-50 420C250 305 450 535 700 397S1050 305 1250 460' stroke-opacity='0.360'/%3E%3Cpath d='M-50 440C250 322 450 558 700 416S1050 322 1250 481' stroke-opacity='0.343'/%3E%3Cpath d='M-50 460C250 339 450 581 700 436S1050 339 1250 502' stroke-opacity='0.325'/%3E%3Cpath d='M-50 480C250 356 450 604 700 455S1050 356 1250 523' stroke-opacity='0.308'/%3E%3Cpath d='M-50 500C250 373 450 627 700 475S1050 373 1250 544' stroke-opacity='0.291'/%3E%3Cpath d='M-50 520C250 390 450 650 700 494S1050 390 1250 566' stroke-opacity='0.273'/%3E%3Cpath d='M-50 540C250 407 450 673 700 513S1050 407 1250 587' stroke-opacity='0.256'/%3E%3Cpath d='M-50 560C250 424 450 696 700 533S1050 424 1250 608' stroke-opacity='0.239'/%3E%3Cpath d='M-50 580C250 441 450 719 700 552S1050 441 1250 629' stroke-opacity='0.221'/%3E%3Cpath d='M-50 600C250 458 450 742 700 572S1050 458 1250 650' stroke-opacity='0.204'/%3E%3Cpath d='M-50 620C250 475 450 765 700 591S1050 475 1250 671' stroke-opacity='0.187'/%3E%3Cpath d='M-50 640C250 492 450 788 700 610S1050 492 1250 692' stroke-opacity='0.169'/%3E%3Cpath d='M-50 660C250 509 450 811 700 630S1050 509 1250 713' stroke-opacity='0.152'/%3E%3Cpath d='M-50 680C250 526 450 834 700 649S1050 526 1250 734' stroke-opacity='0.135'/%3E%3Cpath d='M-50 700C250 543 450 857 700 669S1050 543 1250 755' stroke-opacity='0.117'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%,
+    linear-gradient(180deg, color-mix(in srgb, var(--tint-deep) 80%, #05061a) 0%, var(--tint-deep) 45%, var(--tint-light) 130%);
 }
-/* Contours: fine lines like a map of high ground. */
+/* Contours: hairlines like a map of high ground. */
 .wp-contours {
   background:
     var(--grain),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='white' stroke-opacity='.16' stroke-width='1.4'%3E%3Cg transform='rotate(-18 880 240)'%3E%3Cellipse cx='880' cy='240' rx='60' ry='38'/%3E%3Cellipse cx='880' cy='240' rx='130' ry='84'/%3E%3Cellipse cx='880' cy='240' rx='210' ry='136'/%3E%3Cellipse cx='880' cy='240' rx='300' ry='196'/%3E%3Cellipse cx='880' cy='240' rx='400' ry='262'/%3E%3Cellipse cx='880' cy='240' rx='510' ry='336'/%3E%3Cellipse cx='880' cy='240' rx='630' ry='416'/%3E%3Cellipse cx='880' cy='240' rx='760' ry='504'/%3E%3C/g%3E%3Cg transform='rotate(24 180 720)'%3E%3Cellipse cx='180' cy='720' rx='70' ry='44'/%3E%3Cellipse cx='180' cy='720' rx='150' ry='96'/%3E%3Cellipse cx='180' cy='720' rx='240' ry='154'/%3E%3Cellipse cx='180' cy='720' rx='340' ry='220'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / cover,
-    var(--wp-base);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='white' stroke-width='1.2'%3E%3Cg transform='rotate%28-16 900 200%29'%3E%3Cellipse cx='900' cy='200' rx='40' ry='25' stroke-opacity='0.340'/%3E%3Cellipse cx='900' cy='200' rx='70' ry='43' stroke-opacity='0.332'/%3E%3Cellipse cx='900' cy='200' rx='110' ry='68' stroke-opacity='0.324'/%3E%3Cellipse cx='900' cy='200' rx='160' ry='99' stroke-opacity='0.316'/%3E%3Cellipse cx='900' cy='200' rx='220' ry='136' stroke-opacity='0.308'/%3E%3Cellipse cx='900' cy='200' rx='250' ry='155' stroke-opacity='0.300'/%3E%3Cellipse cx='900' cy='200' rx='290' ry='180' stroke-opacity='0.292'/%3E%3Cellipse cx='900' cy='200' rx='340' ry='211' stroke-opacity='0.284'/%3E%3Cellipse cx='900' cy='200' rx='400' ry='248' stroke-opacity='0.276'/%3E%3Cellipse cx='900' cy='200' rx='430' ry='267' stroke-opacity='0.268'/%3E%3Cellipse cx='900' cy='200' rx='470' ry='291' stroke-opacity='0.260'/%3E%3Cellipse cx='900' cy='200' rx='520' ry='322' stroke-opacity='0.252'/%3E%3Cellipse cx='900' cy='200' rx='580' ry='360' stroke-opacity='0.244'/%3E%3Cellipse cx='900' cy='200' rx='610' ry='378' stroke-opacity='0.236'/%3E%3Cellipse cx='900' cy='200' rx='650' ry='403' stroke-opacity='0.228'/%3E%3Cellipse cx='900' cy='200' rx='700' ry='434' stroke-opacity='0.220'/%3E%3Cellipse cx='900' cy='200' rx='760' ry='471' stroke-opacity='0.212'/%3E%3Cellipse cx='900' cy='200' rx='790' ry='490' stroke-opacity='0.204'/%3E%3Cellipse cx='900' cy='200' rx='830' ry='515' stroke-opacity='0.196'/%3E%3Cellipse cx='900' cy='200' rx='880' ry='546' stroke-opacity='0.188'/%3E%3Cellipse cx='900' cy='200' rx='940' ry='583' stroke-opacity='0.180'/%3E%3Cellipse cx='900' cy='200' rx='970' ry='601' stroke-opacity='0.172'/%3E%3C/g%3E%3Cg transform='rotate%2822 140 760%29'%3E%3Cellipse cx='140' cy='760' rx='50' ry='30' stroke-opacity='0.26'/%3E%3Cellipse cx='140' cy='760' rx='96' ry='58' stroke-opacity='0.24'/%3E%3Cellipse cx='140' cy='760' rx='142' ry='85' stroke-opacity='0.22'/%3E%3Cellipse cx='140' cy='760' rx='188' ry='113' stroke-opacity='0.20'/%3E%3Cellipse cx='140' cy='760' rx='234' ry='140' stroke-opacity='0.18'/%3E%3Cellipse cx='140' cy='760' rx='280' ry='168' stroke-opacity='0.16'/%3E%3Cellipse cx='140' cy='760' rx='326' ry='196' stroke-opacity='0.14'/%3E%3Cellipse cx='140' cy='760' rx='372' ry='223' stroke-opacity='0.12'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center / cover,
+    radial-gradient(70% 80% at 76% 22%, var(--tint-light) 0%, rgba(0, 0, 0, 0) 70%),
+    color-mix(in srgb, var(--tint-deep) 82%, #05061a);
 }
-/* Orbs: three soft lights at different depths. */
+/* Orbs: lights far out of focus, with no visible edge. */
 .wp-orbs {
   background:
     var(--grain),
-    radial-gradient(circle at 24% 30%, var(--wp-warm) 0%, rgba(0, 0, 0, 0) 32%),
-    radial-gradient(circle at 80% 70%, var(--wp-cool) 0%, rgba(0, 0, 0, 0) 40%),
-    radial-gradient(circle at 62% 10%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 24%),
+    radial-gradient(48% 62% at 18% 22%, color-mix(in srgb, var(--wp-warm) 70%, transparent) 0%, rgba(0, 0, 0, 0) 70%),
+    radial-gradient(56% 70% at 86% 78%, color-mix(in srgb, var(--wp-cool) 80%, transparent) 0%, rgba(0, 0, 0, 0) 72%),
+    radial-gradient(34% 40% at 66% 6%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 70%),
     var(--wp-base);
 }
 /* Dusk: a sky fading to a warm horizon. */
@@ -145,8 +144,17 @@ html {
 .wp-dots {
   background:
     var(--grain),
-    radial-gradient(rgba(255, 255, 255, 0.2) 0.08rem, rgba(255, 255, 255, 0) 0.1rem) 0 0 / 1.15rem 1.15rem,
-    var(--wp-base);
+    radial-gradient(rgba(255, 255, 255, 0.34) 0.06rem, rgba(255, 255, 255, 0) 0.08rem) 0 0 / 0.9rem 0.9rem,
+    radial-gradient(90% 80% at 50% 50%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 40, 0.35) 100%),
+    var(--tint-deep);
+}
+/* Carbon: woven twill, dark, in the chosen color (Graphite gives the classic black) and a sheen across it. */
+.wp-carbon {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.09) 46%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(130% 100% at 50% 40%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.5) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='v' x1='0' x2='1' y1='0' y2='0'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='.55'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='.13'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.55'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='.6'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='.05'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='6' y='0' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='12' y='0' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='18' y='0' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='0' y='6' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='6' y='6' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='12' y='6' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='18' y='6' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='0' y='12' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='6' y='12' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='12' y='12' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='18' y='12' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='0' y='18' width='6' height='6' fill='url%28%23v%29'/%3E%3Crect x='6' y='18' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='12' y='18' width='6' height='6' fill='url%28%23h%29'/%3E%3Crect x='18' y='18' width='6' height='6' fill='url%28%23v%29'/%3E%3C/svg%3E") 0 0 / 0.75rem 0.75rem,
+    color-mix(in srgb, var(--tint-deep) 62%, #0d0d11);
 }
 .wp-plain {
   background: var(--grain), var(--wp-base);

@@ -40,7 +40,7 @@
     left: 0.9rem;
     bottom: 0.75rem;
     padding: 0.25rem 0.7rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(0, 0, 0, 0.5);
     font-size: 0.9375rem;
     font-weight: 600;

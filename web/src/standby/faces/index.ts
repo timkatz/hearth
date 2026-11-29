@@ -34,6 +34,8 @@ export interface StandbyFace {
   font?: boolean;
   /** The facts it can show, each of which can be switched off: weather, next, inside, doors, playing, solar. */
   facts?: string[];
+  /** Its widget slots, by position name, each of which can hold any small widget. */
+  slots?: { names: string[]; defaults: string[] };
   /** Hangs paintings, from a collection that can be chosen. */
   art?: boolean;
 }
@@ -41,7 +43,14 @@ export interface StandbyFace {
 export const standbyFaces: StandbyFace[] = [
   { id: "numerals", name: "Numerals", component: Numerals, font: true },
   { id: "blush", name: "Blush", component: Blush, font: true },
-  { id: "widgets", name: "Widgets", component: Widgets, font: true, facts: ["weather", "inside", "playing"] },
+  {
+    id: "widgets",
+    name: "Widgets",
+    component: Widgets,
+    color: true,
+    font: true,
+    slots: { names: ["Top left", "Top right", "Bottom left", "Bottom right"], defaults: ["date", "analog", "music", "weather"] },
+  },
   { id: "tall", name: "Tall", component: Tall, color: true },
   { id: "art", name: "Art", component: Art, font: true, art: true },
   { id: "landscape", name: "Landscape", component: Landscape, font: true },

@@ -47,7 +47,7 @@
     max-height: calc(100% - 2rem);
     overflow-y: auto;
     padding: 1.25rem 1.5rem 1.5rem;
-    border-radius: 2rem;
+    border-radius: 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 1.1rem;
@@ -74,7 +74,7 @@
   .remove {
     height: 2.75rem;
     padding: 0 1.2rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: rgba(255, 69, 58, 0.22);
     color: #ff8a80;
     font-weight: 700;
@@ -82,7 +82,7 @@
   .done {
     height: 2.75rem;
     padding: 0 1.3rem;
-    border-radius: 999px;
+    border-radius: 0.8rem;
     background: #fff;
     color: #1c1c1e;
     font-weight: 700;

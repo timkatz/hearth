@@ -10,7 +10,7 @@
 
   let look = $derived(faceLook(face.id));
   let Face = $derived(face.component);
-  let own = $derived({ ...context, hide: look.hide, art: look.art });
+  let own = $derived({ ...context, hide: look.hide, art: look.art, slots: look.slots, tinted: look.tinted });
 </script>
 
 <div class="face" style="{tintStyle(look.tint)};{face.font ? fontStyle(look.font) : ''}">

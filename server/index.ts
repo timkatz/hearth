@@ -177,6 +177,11 @@ app.get(
 );
 
 // The built web app (bun run build). In development Vite serves it instead and proxies here.
+// The page is always revalidated, so every screen picks up a new build; its hashed assets can be kept.
+app.use("/*", async (c, next) => {
+  await next();
+  if (!c.req.path.startsWith("/assets/") && !c.req.path.startsWith("/api/")) c.header("cache-control", "no-cache");
+});
 app.use("/*", serveStatic({ root: "./dist" }));
 
 export default { port, fetch: app.fetch, websocket };

@@ -27,7 +27,7 @@ export const PATTERNS: { id: string; name: string }[] = [
   { id: "silk", name: "Silk" },
   { id: "aurora", name: "Aurora" },
   { id: "folds", name: "Folds" },
-  { id: "waves", name: "Waves" },
+  { id: "waves", name: "Strands" },
   { id: "contours", name: "Contours" },
   { id: "orbs", name: "Orbs" },
   { id: "dusk", name: "Dusk" },
@@ -35,6 +35,7 @@ export const PATTERNS: { id: string; name: string }[] = [
   { id: "mesh", name: "Mesh" },
   { id: "glow", name: "Glow" },
   { id: "dots", name: "Dots" },
+  { id: "carbon", name: "Carbon" },
   { id: "plain", name: "Plain" },
 ];
 
