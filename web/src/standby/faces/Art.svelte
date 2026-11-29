@@ -4,6 +4,7 @@
   import { board } from "../../lib/board.svelte";
   import { timeText } from "../../lib/format";
   import { remote } from "../../lib/remote.svelte";
+  import { artNav } from "../artNav.svelte";
   import { summary } from "../summary";
   import type { StandbyProps } from "../types";
 
@@ -38,40 +39,44 @@
   let collection = $derived(asked ?? context.art ?? board.layout?.standby.art ?? "vangogh");
   const works = remote<Artwork[]>(() => `/api/art?collection=${encodeURIComponent(collection)}`, () => collection, 6 * 3600_000);
   let list = $derived(Array.isArray(works.data) ? works.data : []);
-  let work = $derived(list.length ? list[Math.floor(now.getTime() / changeEveryMs) % list.length] : undefined);
+  let work = $derived(list.length ? list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);
 </script>
 
 <div class="sb wall-{wall}" class:full={o.size === "full-screen"} data-part="Wall" style:--scale={scale}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
-    <div class="hang" class:labelled={o.label !== "hidden" || corner !== "nothing"}>
+    <div class="hang">
       <div class="frame frame-{frame}" data-part="Picture">
         <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
           <img class="work" src={work.image} alt="{work.title} by {work.artist}" style:--ar={ratio} onload={measure} />
         </div>
       </div>
     </div>
-    {#if o.label !== "hidden"}
-      <div class="caption" data-part="Label">
-        <b>{work.title}</b>
-        <span>{work.artist}{work.date ? `, ${work.date}` : ""}</span>
+    {#if o.label !== "hidden" || corner !== "nothing"}
+      <div class="foot">
+        {#if o.label !== "hidden"}
+          <div class="caption" data-part="Label">
+            <b>{work.title}</b>
+            <span>{work.artist}{work.date ? `, ${work.date}` : ""}</span>
+          </div>
+        {/if}
+      {#if corner !== "nothing"}
+        <div class="corner" data-part="Corner">
+          {#if corner.startsWith("clock")}<div class="time">{timeText(now)}</div>{/if}
+          {#if corner === "clock-and-date"}<div class="sub">{now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>{/if}
+          {#if corner === "clock-and-weather"}<div class="sub">{s.temperature ? `${s.temperature} ${s.condition ?? ""}` : "Weather not set up"}</div>{/if}
+          {#if corner === "weather"}
+            <div class="time">{s.temperature ?? "–"}</div>
+            <div class="sub">{s.temperature ? s.condition : "Weather not set up"}</div>
+          {/if}
+          {#if corner === "next-event"}<div class="sub large">{s.next ? `${s.next.title} · ${s.next.time}` : "Nothing coming up"}</div>{/if}
+        </div>
+      {/if}
       </div>
     {/if}
   {:else}
     <div class="empty">{works.failed ? "The art collection can't be reached right now." : "Hanging the first painting…"}</div>
-  {/if}
-  {#if corner !== "nothing"}
-    <div class="corner" data-part="Corner">
-      {#if corner.startsWith("clock")}<div class="time">{timeText(now)}</div>{/if}
-      {#if corner === "clock-and-date"}<div class="sub">{now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>{/if}
-      {#if corner === "clock-and-weather"}<div class="sub">{s.temperature ? `${s.temperature} ${s.condition ?? ""}` : "Weather not set up"}</div>{/if}
-      {#if corner === "weather"}
-        <div class="time">{s.temperature ?? "–"}</div>
-        <div class="sub">{s.temperature ? s.condition : "Weather not set up"}</div>
-      {/if}
-      {#if corner === "next-event"}<div class="sub large">{s.next ? `${s.next.title} · ${s.next.time}` : "Nothing coming up"}</div>{/if}
-    </div>
   {/if}
 </div>
 
@@ -80,8 +85,15 @@
     --frame: 0cqh;
     --mat: 0cqh;
     position: relative;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
+    /* a column: the picture takes the room, the label strip sits under it, and the gap
+       between them is what keeps the frame off the type */
+    padding: 4cqh 4cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5cqh;
     overflow: hidden;
     background: #14110f;
     color: #fff;
@@ -110,14 +122,13 @@
   }
   /* The picture hangs centred, with room left below for its label when there is one. */
   .hang {
-    position: absolute;
-    inset: 4cqh 4cqw;
+    position: relative;
+    container-type: size;
+    flex: 1;
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  .hang.labelled {
-    bottom: 14cqh;
   }
   .frame {
     padding: var(--frame);
@@ -177,21 +188,25 @@
   .matcolor-black { --matc: #111113; }
   .work {
     display: block;
-    /* As large as the wall allows once the frame and mat have taken their share: the
-       narrower of the room across and the room down, turned into a width. */
-    --room-w: calc(92cqw * var(--scale) - 2 * (var(--frame) + var(--mat)));
-    --room-h: calc(92cqh * var(--scale) - 2 * (var(--frame) + var(--mat)));
+    /* As large as its space allows once the frame and mat have taken their share: the
+       narrower of the room across and the room down, turned into a width. The units are
+       those of the space the picture hangs in. */
+    --room-w: calc(100cqw * var(--scale) - 2 * (var(--frame) + var(--mat)));
+    --room-h: calc(100cqh * var(--scale) - 2 * (var(--frame) + var(--mat)));
     width: min(var(--room-w), calc(var(--room-h) * var(--ar)));
     height: auto;
   }
-  .hang.labelled .work {
-    --room-h: calc(80cqh * var(--scale) - 2 * (var(--frame) + var(--mat)));
-  }
   /* Full screen: the painting is the wall. It is cropped to the screen's shape, with no
      frame or mat, and a shade along the bottom keeps the label and clock readable. */
-  .full .hang,
-  .full .hang.labelled {
+  .full .hang {
+    position: absolute;
     inset: 0;
+  }
+  .full .foot {
+    position: absolute;
+    left: 3cqmin;
+    right: 3cqmin;
+    bottom: 3cqmin;
   }
   .full .frame,
   .full .mat {
@@ -202,8 +217,7 @@
     width: 100%;
     height: 100%;
   }
-  .full .work,
-  .full .hang.labelled .work {
+  .full .work {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -229,16 +243,6 @@
     color: #fff;
     text-shadow: none;
   }
-  .full .caption {
-    left: 3cqmin;
-    right: auto;
-    bottom: 3cqmin;
-    max-width: 62cqw;
-  }
-  .full .corner {
-    right: 3cqmin;
-    bottom: 3cqmin;
-  }
   .full .caption span,
   .full .sub {
     opacity: 0.9;
@@ -247,13 +251,22 @@
     /* the bevel where the mat is cut */
     box-shadow: 0 0 0 0.18cqh rgba(255, 255, 255, 0.55), 0 0 0.5cqh rgba(0, 0, 0, 0.35);
   }
+  /* The strip under the picture: the label on the left, running to as many lines as its
+     title needs, and the clock on the right. */
+  .foot {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 4cqw;
+  }
   .caption {
-    position: absolute;
-    left: 5cqw;
-    right: 22cqw;
-    bottom: 4cqh;
+    min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.4cqh;
   }
   .wall-picture .caption,
   .wall-picture .corner {
@@ -262,22 +275,17 @@
   .caption b {
     font-size: max(3.8cqh, 1rem);
     font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.15;
+    text-wrap: balance;
   }
   .caption span {
     font-size: max(3cqh, 0.9rem);
     font-weight: 500;
     opacity: 0.85;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .corner {
-    position: absolute;
-    right: 5cqw;
-    bottom: 4cqh;
+    flex: none;
+    margin-left: auto;
     text-align: right;
   }
   .sub {

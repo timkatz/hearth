@@ -5,6 +5,7 @@
   import { hold } from "../lib/hold";
   import { ui } from "../lib/ui.svelte";
   import FaceView from "./FaceView.svelte";
+  import { artNav } from "./artNav.svelte";
   import { standbyFaces } from "./faces";
   import StandbySheet from "./StandbySheet.svelte";
 
@@ -33,6 +34,7 @@
   });
 
   let startX = 0;
+  let startY = 0;
   let swiped = false;
 
   function step(by: number) {
@@ -42,11 +44,19 @@
 
   function pointerdown(event: PointerEvent) {
     startX = event.clientX;
+    startY = event.clientY;
     swiped = false;
   }
 
   function pointerup(event: PointerEvent) {
     const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    // Up or down on the Art face turns to the next or previous painting.
+    if (face.id === "art" && Math.abs(dy) >= SWIPE_PX && Math.abs(dy) > Math.abs(dx)) {
+      swiped = true;
+      artNav.offset += dy < 0 ? 1 : -1;
+      return;
+    }
     if (Math.abs(dx) < SWIPE_PX) return;
     swiped = true;
     step(dx < 0 ? 1 : -1);
@@ -61,11 +71,25 @@
   });
   let ordered = $derived([...standbyFaces].sort((a, b) => Number(b.id === (lead ?? active)) - Number(a.id === (lead ?? active))));
 
+  // Arrow keys: on the Art face they turn through the paintings; elsewhere left and right
+  // change the face.
+  function arrows(event: KeyboardEvent) {
+    if (ui.gallery || ui.sheet) return;
+    const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+    const back = event.key === "ArrowLeft" || event.key === "ArrowUp";
+    if (!forward && !back) return;
+    event.preventDefault();
+    if (face.id === "art") artNav.offset += forward ? 1 : -1;
+    else if (event.key === "ArrowRight" || event.key === "ArrowLeft") step(forward ? 1 : -1);
+  }
+
   function pick(id: string) {
     onselect(id);
     ui.gallery = false;
   }
 </script>
+
+<svelte:window onkeydown={arrows} />
 
 <div class="frame">
 {#if ui.gallery}
@@ -100,7 +124,7 @@
     <div class="shift" style:transform="translate({shiftX}px, {shiftY}px)">
       <FaceView {face} now={clock.now} {context} />
     </div>
-    {#if caption}<div class="caption">Swipe for another face · Hold for all faces · Tap to go back</div>{/if}
+    {#if caption}<div class="caption">{face.id === "art" ? "Swipe up or down, or use the arrow keys, for another painting · " : ""}Swipe for another face · Hold for all faces · Tap to go back</div>{/if}
   </div>
 {/if}
 {#if ui.sheet?.kind === "standby"}<StandbySheet face={standbyFaces.find((f) => f.id === (ui.sheet?.kind === "standby" ? ui.sheet.face : undefined)) ?? face} {context} />{/if}

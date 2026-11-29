@@ -118,7 +118,7 @@ export interface StandbyFace {
 
 export const standbyFaces: StandbyFace[] = [
   { id: "numerals", name: "Analog", component: Analog, color: true, font: true, choices: ANALOG_CHOICES },
-  { id: "rugged", name: "Rugged", component: Rugged, color: true, choices: RUGGED_CHOICES },
+  { id: "rugged", name: "Sport Watch", component: Rugged, color: true, choices: RUGGED_CHOICES },
   {
     id: "widgets",
     name: "Widgets",

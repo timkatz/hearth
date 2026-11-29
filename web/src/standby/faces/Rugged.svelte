@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A rugged digital sports watch: a thick case, a liquid-crystal display in rows, and the
+  // A digital sports watch: a thick case, a liquid-crystal display in rows, and the
   // home's readings where a watch would keep its stopwatch and alarms.
   import SevenSeg from "../SevenSeg.svelte";
   import { summary } from "../summary";
@@ -21,7 +21,9 @@
 </script>
 
 <div class="sb case-{o.case ?? 'black'}" data-part="Case">
+  <i class="strap"></i>
   <div class="watch shape-{o.shape ?? 'square'}">
+    <i class="btn b1"></i><i class="btn b2"></i><i class="btn b3"></i><i class="btn b4"></i>
     <span class="word top">HEARTH</span>
     <span class="word l1">LIGHT</span>
     <span class="word r1">MODE</span>
@@ -51,6 +53,8 @@
 
 <style>
   .sb {
+    position: relative;
+    overflow: hidden;
     --case: #17181b;
     --case-2: #2a2c31;
     --mark: #d8dade;
@@ -86,30 +90,56 @@
     --case-2: #d5383d;
     --accent: #ffd60a;
   }
-  /* The case: a chunky block with chamfered corners, lit from above. */
+  /* The strap runs behind the case and off the top and bottom of the screen. */
+  .strap {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 62cqmin;
+    transform: translateX(-50%);
+    background:
+      repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0 0.5cqmin, rgba(0, 0, 0, 0) 0.5cqmin 5cqmin),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.07) 22%, rgba(255, 255, 255, 0.03) 78%, rgba(0, 0, 0, 0.5)),
+      var(--case);
+  }
+  /* The case: a rounded block, lit from above, with a raised bezel round the glass. */
   .watch {
     position: relative;
-    height: 90cqmin;
-    width: 104cqmin;
-    max-width: 94cqw;
+    height: 84cqmin;
+    width: 96cqmin;
+    max-width: 92cqw;
     box-sizing: border-box;
-    padding: 12cqmin 13cqmin;
-    border-radius: 9cqmin;
+    padding: 11cqmin 12cqmin;
+    border-radius: 15cqmin;
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 16%, rgba(0, 0, 0, 0.28) 100%),
-      linear-gradient(135deg, var(--case-2), var(--case) 55%);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 14%, rgba(0, 0, 0, 0.3) 100%),
+      linear-gradient(135deg, var(--case-2), var(--case) 60%);
     box-shadow:
-      inset 0 0 0 0.6cqmin rgba(255, 255, 255, 0.08),
-      inset 0 -1.6cqmin 2.4cqmin rgba(0, 0, 0, 0.45),
-      0 3cqmin 6cqmin rgba(0, 0, 0, 0.55);
-    clip-path: polygon(9% 0, 91% 0, 100% 12%, 100% 88%, 91% 100%, 9% 100%, 0 88%, 0 12%);
+      inset 0 0 0 0.5cqmin rgba(255, 255, 255, 0.1),
+      inset 0 -2cqmin 3cqmin rgba(0, 0, 0, 0.5),
+      inset 0 0 0 7cqmin rgba(0, 0, 0, 0.14),
+      0 4cqmin 8cqmin rgba(0, 0, 0, 0.6);
   }
   .watch.shape-round {
-    width: 90cqmin;
+    width: 86cqmin;
+    height: 86cqmin;
     border-radius: 50%;
-    clip-path: none;
-    padding: 17cqmin 14cqmin;
+    padding: 17cqmin 15cqmin;
   }
+  /* The four buttons, two a side. */
+  .btn {
+    position: absolute;
+    width: 3.2cqmin;
+    height: 12cqmin;
+    border-radius: 1.2cqmin;
+    background: linear-gradient(90deg, var(--case), var(--case-2) 50%, var(--case));
+    box-shadow: inset 0 0 0 0.3cqmin rgba(0, 0, 0, 0.35);
+  }
+  .b1, .b3 { left: -2.4cqmin; }
+  .b2, .b4 { right: -2.4cqmin; }
+  .b1, .b2 { top: 20cqmin; }
+  .b3, .b4 { bottom: 20cqmin; }
   .word {
     position: absolute;
     font-size: 2.6cqmin;
@@ -127,10 +157,10 @@
     color: var(--accent);
     opacity: 1;
   }
-  .word.l1, .word.l2 { left: 2.2cqmin; writing-mode: vertical-rl; transform: rotate(180deg); }
-  .word.r1, .word.r2 { right: 2.2cqmin; writing-mode: vertical-rl; }
-  .word.l1, .word.r1 { top: 20cqmin; }
-  .word.l2, .word.r2 { bottom: 20cqmin; }
+  .word.l1, .word.l2 { left: 3.4cqmin; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .word.r1, .word.r2 { right: 3.4cqmin; writing-mode: vertical-rl; }
+  .word.l1, .word.r1 { top: 21cqmin; }
+  .word.l2, .word.r2 { bottom: 21cqmin; }
   .shape-round .word:not(.top) { display: none; }
   .shape-round .word.top { top: 7cqmin; }
   .screw {
@@ -141,10 +171,10 @@
     background: radial-gradient(circle at 35% 30%, #c9ccd2, #5b5e66 70%);
     box-shadow: inset 0 0 0 0.3cqmin rgba(0, 0, 0, 0.4);
   }
-  .s1 { left: 8cqmin; top: 5cqmin; }
-  .s2 { right: 8cqmin; top: 5cqmin; }
-  .s3 { left: 8cqmin; bottom: 5cqmin; }
-  .s4 { right: 8cqmin; bottom: 5cqmin; }
+  .s1 { left: 9cqmin; top: 6cqmin; }
+  .s2 { right: 9cqmin; top: 6cqmin; }
+  .s3 { left: 9cqmin; bottom: 6cqmin; }
+  .s4 { right: 9cqmin; bottom: 6cqmin; }
   .shape-round .screw { display: none; }
 
   /* The glass: a recessed liquid-crystal panel. */
