@@ -14,6 +14,9 @@ export class Home {
   /** Entities whose last action was rejected or never confirmed; cleared after the shake. */
   failed = $state<Record<string, boolean>>({});
 
+  /** Names of things that aren't Home Assistant entities: iCloud lists and calendars. */
+  labels = $state<Record<string, string>>({});
+
   private connection: Connection;
   private wanted: string[] = [];
   private confirmed: Record<string, Entity> = {};
@@ -29,6 +32,8 @@ export class Home {
       onClose: () => (this.connected = false),
       onMessage: (message) => this.receive(message),
     });
+    void this.loadLabels();
+    setInterval(() => void this.loadLabels(), 5 * 60_000);
   }
 
   get(id: string | undefined): Entity | undefined {
@@ -42,7 +47,15 @@ export class Home {
   }
 
   name(id: string | undefined): string {
-    return this.get(id)?.name ?? id ?? "";
+    return this.get(id)?.name ?? (id ? this.labels[id] : undefined) ?? id ?? "";
+  }
+
+  /** An iCloud list is called what it is called in Reminders, with no need to name the widget. */
+  async loadLabels() {
+    const choices: { id: string; name: string }[] = await fetch("/api/entities?icloud")
+      .then((r) => r.json())
+      .catch(() => []);
+    for (const choice of choices) this.labels[choice.id] = choice.name.replace(/ \((iCloud|shared)\)/g, "");
   }
 
   subscribe(ids: string[]) {

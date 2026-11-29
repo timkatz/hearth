@@ -102,15 +102,43 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* A small tile shows the count only. */
+  /* One row high and wide: the name on the left, and the entries in columns beside it,
+     two to a column, as many columns as fit. */
   @container (max-height: 12rem) {
+    .tile {
+      flex-direction: row;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .head {
+      flex-shrink: 0;
+      max-width: 40%;
+    }
+    ul {
+      height: 100%;
+      display: grid;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(8rem, 1fr);
+      column-gap: 1rem;
+      align-items: center;
+    }
+    li button {
+      min-height: 0;
+    }
+  }
+  /* One small tile: only the name and how many are left. */
+  @container (max-height: 12rem) and (max-width: 16rem) {
     ul {
       display: none;
+    }
+    .tile {
+      justify-content: center;
     }
     .head {
       flex-direction: column;
       text-align: center;
-      margin: auto;
+      max-width: none;
     }
   }
 </style>

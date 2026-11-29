@@ -19,6 +19,12 @@
   const pretty = (text: unknown) => String(text ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
   const call = (service: string, data?: Record<string, unknown>) => entity && home.call(entity.id, service, data);
   const close = () => (ui.detail = null);
+  /** Open this tile's settings: what it shows, its name, size and style, or remove it. */
+  function editThis() {
+    ui.detail = null;
+    ui.edit = true;
+    ui.sheet = { kind: "widget", id };
+  }
 
   // Light
   let brightness = $derived(entity?.state === "on" ? (brightnessPercent(entity) ?? 100) : 0);
@@ -85,6 +91,7 @@
       <h2>{title}</h2>
       <span>{entity ? pretty(entity.state) : widget?.entity ? "Unavailable" : (kind?.name ?? "")}</span>
     </div>
+    <button class="edit" onclick={editThis}>Edit</button>
     <button class="done" onclick={close}>Done</button>
   </header>
 
@@ -252,6 +259,13 @@
   }
   .note {
     margin: 0;
+  }
+  .edit {
+    height: 2.75rem;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+    font-weight: 600;
   }
   .done {
     height: 2.75rem;

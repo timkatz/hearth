@@ -43,7 +43,7 @@ export async function icloudChoices(): Promise<{ id: string; name: string; state
   const lists = await icloud<{ id: string; title: string; count: number }[]>("/lists");
   if (!lists) return [];
   return [
-    ...lists.map((list) => ({ id: `${LIST_PREFIX}${list.id}`, name: `${list.title} (iCloud)`, state: String(list.count) })),
+    ...lists.map((list) => ({ id: `${LIST_PREFIX}${list.id}`, name: list.title.includes("(shared)") ? list.title : `${list.title} (iCloud)`, state: String(list.count) })),
     { id: CALENDAR_ID, name: "iCloud calendars", state: "on" },
   ];
 }

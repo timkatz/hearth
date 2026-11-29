@@ -196,13 +196,16 @@
     box-sizing: border-box;
     height: 100%;
     padding: 1.5rem;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
+  /* A row is always one "rows on screen"-th of the screen, however many widgets there are.
+     More widgets than fit make the face scroll; they never squeeze the rows. */
   main {
-    height: 100%;
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-    grid-auto-rows: minmax(0, 1fr);
+    grid-auto-rows: calc((100cqh - 3rem - (var(--rows) - 1) * 1rem) / var(--rows));
     grid-auto-flow: dense;
     gap: 1rem;
   }
@@ -217,6 +220,11 @@
   .inner {
     width: 100%;
     height: 100%;
+  }
+
+  /* Room under the grid while editing, so the bottom row can scroll clear of the edit bar. */
+  .face.editing {
+    padding-bottom: 5.5rem;
   }
 
   /* Editing: tiles shiver, show a remove badge, and stop responding as controls. */
@@ -330,9 +338,7 @@
       -webkit-overflow-scrolling: touch;
     }
     main {
-      height: auto;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-rows: none;
       grid-auto-rows: 10rem;
       gap: 0.75rem;
     }

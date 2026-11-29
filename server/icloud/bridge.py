@@ -23,7 +23,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from pyicloud import PyiCloudService
+from pyicloud.common.cloudkit import CKRecord, CKZoneChangesZoneReq, CKZoneID
 from pyicloud.exceptions import PyiCloudFailedLoginException
+from pyicloud.services.reminders.service import RemindersService
 from pyicloud.utils import delete_password_in_keyring, store_password_in_keyring
 
 HOST = "127.0.0.1"  # never reachable from another machine
@@ -116,11 +118,74 @@ def sign_out() -> dict:
     return {"state": "ok"}
 
 
+# ---- lists shared with this account ----
+# The library reads reminders only from the account's own store. A list that someone else
+# owns and shared with this account lives in the "shared" store instead, one zone per owner.
+# These are read with the library's own client and record decoding, pointed at that store.
+# They are view-only here: the library can only write to the account's own store.
+
+SHARED = "shared:"  # marks a list id as coming from the shared store
+SHARED_TTL = 60  # seconds a snapshot of the shared store is reused for
+
+
+class SharedReminders(RemindersService):
+    _SCOPE = "shared"
+
+
+shared_cache: dict = {"at": 0.0, "lists": {}, "error": None, "zones": 0}
+
+
+def shared_lists() -> dict[str, dict]:
+    """Every list shared with this account, by id, each with its open reminders."""
+    import time
+
+    if time.time() - shared_cache["at"] < SHARED_TTL:
+        return shared_cache["lists"]
+    found: dict[str, dict] = {}
+    error = None
+    zones = 0
+    try:
+        service = SharedReminders(service_root=api.get_webservice_url("ckdatabasews"), session=api.session, params=api.params)
+        raw = service._raw  # the typed CloudKit client the library builds
+        for zone in raw._client.zones_list().zones:
+            zones += 1
+            zone_id = CKZoneID(zoneName=zone.zoneID.zoneName, ownerRecordName=zone.zoneID.ownerRecordName, zoneType=zone.zoneID.zoneType)
+            token, more = None, True
+            while more:
+                response = raw.changes(zone_req=CKZoneChangesZoneReq(zoneID=zone_id, desiredRecordTypes=["List", "Reminder"], syncToken=token))
+                more = False
+                for page in response.zones or []:
+                    token = page.syncToken
+                    more = more or bool(page.moreComing)
+                    for record in page.records:
+                        if not isinstance(record, CKRecord):
+                            continue
+                        if record.recordType == "List":
+                            item = service._mapper.record_to_list(record)
+                            if not item.deleted and not item.is_group:
+                                found.setdefault(item.id, {"title": item.title, "items": []})["title"] = item.title
+                        elif record.recordType == "Reminder":
+                            reminder = service._mapper.record_to_reminder(record)
+                            if not reminder.deleted and not reminder.completed:
+                                found.setdefault(reminder.list_id, {"title": "Shared list", "items": []})["items"].append(
+                                    {"id": reminder.id, "title": reminder.title, "done": False}
+                                )
+    except Exception as failure:  # the private lists must keep working whatever happens here
+        error = f"{type(failure).__name__}: {failure}"[:300]
+        print(f"icloud: reading shared lists failed: {error}")
+    shared_cache.update(at=time.time(), lists=found, error=error, zones=zones)
+    return found
+
+
 def lists() -> list[dict]:
-    return [{"id": l.id, "title": l.title, "count": l.count} for l in api.reminders.lists() if not l.is_group and not l.deleted]
+    own = [{"id": l.id, "title": l.title, "count": l.count} for l in api.reminders.lists() if not l.is_group and not l.deleted]
+    shared = [{"id": f"{SHARED}{key}", "title": f"{value['title']} (shared)", "count": len(value["items"])} for key, value in shared_lists().items()]
+    return own + shared
 
 
 def list_items(list_id: str) -> list[dict]:
+    if list_id.startswith(SHARED):
+        return shared_lists().get(list_id[len(SHARED):], {}).get("items", [])
     result = api.reminders.list_reminders(list_id=list_id, include_completed=False)
     return [{"id": r.id, "title": r.title, "done": r.completed} for r in result.reminders if not r.deleted]
 
@@ -160,6 +225,9 @@ def overview() -> dict:
         "eventsFromApple": len(raw),
         "eventsShown": len(events(365)),
         "lists": [{"title": l.title, "count": l.count, "group": l.is_group} for l in api.reminders.lists()],
+        "sharedLists": [{"title": v["title"], "open": len(v["items"])} for v in shared_lists().values()],
+        "sharedZones": shared_cache["zones"],
+        "sharedError": shared_cache["error"],
     }
 
 

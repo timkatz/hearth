@@ -2,7 +2,18 @@
   // A panel that rises from the bottom of whatever it sits in, for choosing and changing things.
   import type { Snippet } from "svelte";
 
-  let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } = $props();
+  let {
+    title,
+    onclose,
+    children,
+    remove,
+  }: {
+    title: string;
+    onclose: () => void;
+    children: Snippet;
+    /** When given, a Remove button sits in the header, where it can't scroll out of sight. */
+    remove?: () => void;
+  } = $props();
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -10,7 +21,10 @@
 <div class="sheet" role="dialog" aria-label={title}>
   <header>
     <h2>{title}</h2>
-    <button class="done" onclick={onclose}>Done</button>
+    <div class="buttons">
+      {#if remove}<button class="remove" onclick={remove}>Remove</button>{/if}
+      <button class="done" onclick={onclose}>Done</button>
+    </div>
   </header>
   {@render children()}
 </div>
@@ -51,6 +65,18 @@
   h2 {
     margin: 0;
     font-size: 1.375rem;
+    font-weight: 700;
+  }
+  .buttons {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .remove {
+    height: 2.75rem;
+    padding: 0 1.2rem;
+    border-radius: 999px;
+    background: rgba(255, 69, 58, 0.22);
+    color: #ff8a80;
     font-weight: 700;
   }
   .done {

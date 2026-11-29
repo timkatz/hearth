@@ -2,6 +2,7 @@
   // Change one widget: what it shows, its size, its style, where it sits, or remove it.
   import { onMount } from "svelte";
   import { board, moveWidget, removeWidget, updateWidget, widgetById } from "../lib/board.svelte";
+  import { home } from "../lib/home.svelte";
   import Sheet from "../lib/Sheet.svelte";
   import { ui } from "../lib/ui.svelte";
   import { kindOf, SIZES, stylesOf } from "../widgets/catalog";
@@ -22,9 +23,8 @@
   let matching = $derived(kind?.domain ? choices.filter((c) => c.id.startsWith(`${kind.domain}.`)) : []);
 
   function choose(entity: string) {
-    const choice = choices.find((c) => c.id === entity);
-    const fromIcloud = entity.includes(".icloud_");
-    updateWidget(id, { entity, name: fromIcloud ? choice?.name.replace(" (iCloud)", "") : widget?.name });
+    updateWidget(id, { entity });
+    void home.loadLabels(); // in case this is an iCloud list this screen hasn't named yet
   }
 
   function remove() {
@@ -33,7 +33,7 @@
   }
 </script>
 
-<Sheet title={kind?.name ?? "Widget"} onclose={() => (ui.sheet = null)}>
+<Sheet title={kind?.name ?? "Widget"} onclose={() => (ui.sheet = null)} {remove}>
   {#if widget}
     {#if kind?.domain}
       <label class="group">
@@ -93,6 +93,5 @@
       </div>
     </div>
 
-    <button class="plain danger" onclick={remove}>Remove widget</button>
   {/if}
 </Sheet>

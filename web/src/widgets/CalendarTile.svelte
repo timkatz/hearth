@@ -46,6 +46,7 @@
 
 <style>
   .tile {
+    container-type: size;
     align-items: stretch;
     justify-content: flex-start;
     padding: 1rem 1.1rem;
@@ -86,5 +87,36 @@
     flex-shrink: 0;
     font-weight: 500;
     color: var(--ink-2);
+  }
+  /* A narrow tile has no room for a title and a date side by side: show the next event
+     only, with its date underneath. */
+  @container (max-width: 16rem) {
+    .tile {
+      justify-content: center;
+      text-align: center;
+    }
+    .head {
+      justify-content: center;
+    }
+    li {
+      flex-direction: column;
+      gap: 0;
+      line-height: 1.25;
+    }
+    li:not(:first-child) {
+      display: none;
+    }
+    .title {
+      white-space: normal;
+    }
+  }
+  /* A tall narrow tile has the height for a few. */
+  @container (max-width: 16rem) and (min-height: 14rem) {
+    li:not(:first-child) {
+      display: flex;
+    }
+    ul {
+      gap: 0.8rem;
+    }
   }
 </style>

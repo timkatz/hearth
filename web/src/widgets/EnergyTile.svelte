@@ -94,6 +94,15 @@
       <span class="tile-label"><span class="tile-name">{title}</span><span class="tile-state">{day ? "Today" : energy.failed ? "Unavailable" : "Loading"}</span></span>
       {#if day && style !== "flow"}<span class="value">{kwh(day.solar)}<small>kWh solar</small></span>{/if}
     </div>
+    {#if day}
+      <!-- Shown instead of the picture when the tile is only one row high. -->
+      <div class="mini">
+        <span><b>{kwh(day.solar)}</b>Solar</span>
+        <span><b>{kwh(day.home)}</b>Home</span>
+        <span><b>{kwh(day.gridIn)}</b>From grid</span>
+        <span><b>{kwh(day.gridOut)}</b>To grid</span>
+      </div>
+    {/if}
     {#if day && style === "flow"}
       <div class="chart flowchart"><EnergyFlow {day} /></div>
     {:else if day && style === "totals"}
@@ -193,18 +202,60 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  /* In a small tile there is room for one number only. */
+  .mini {
+    display: none;
+  }
+  /* One row high: no room for a picture, so the day's figures in a line, as many as fit. */
   @container (max-height: 12rem) {
     .chart,
     .foot,
-    ul {
+    ul,
+    .head .value {
       display: none;
     }
-    .head {
+    .tile:not(.curve) .mini {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .mini span {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .mini b {
+      font-family: var(--font-rounded);
+      font-size: 2rem;
+      line-height: 1.05;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    /* the live-power look keeps its one big reading */
+    .curve .head {
       flex-direction: column-reverse;
       align-items: center;
       text-align: center;
       margin: auto 0;
+    }
+    .curve .head .value {
+      display: block;
+    }
+  }
+  /* A single small tile has room for solar and home only; a narrower one still, just solar. */
+  @container (max-height: 12rem) and (max-width: 20rem) {
+    .mini span:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @container (max-height: 12rem) and (max-width: 11rem) {
+    .mini span:nth-child(n + 2) {
+      display: none;
     }
   }
 </style>

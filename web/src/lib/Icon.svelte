@@ -47,6 +47,7 @@
   stroke-width="2.4"
   stroke-linecap="round"
   stroke-linejoin="round"
+  style="flex-shrink: 0"
 >
   <path d={glyph.d} />
 </svg>

@@ -37,9 +37,11 @@ app.put("/api/layout", async (c) => {
 });
 
 // Every entity, slimmed to what a picker needs.
-app.get("/api/entities", async (c) =>
-  c.json([...source.list().map((e) => ({ id: e.id, name: e.name, state: e.state })), ...(await icloudChoices())]),
-);
+app.get("/api/entities", async (c) => {
+  // ?icloud asks for just the iCloud lists and calendar, which is all a screen needs to name them.
+  if (c.req.query("icloud") !== undefined) return c.json(await icloudChoices());
+  return c.json([...source.list().map((e) => ({ id: e.id, name: e.name, state: e.state })), ...(await icloudChoices())]);
+});
 
 // Signing in to iCloud. The password passes straight through to the helper, which keeps it in the keychain.
 app.get("/api/icloud/status", async (c) => c.json(await icloudStatus()));
