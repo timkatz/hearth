@@ -62,6 +62,8 @@
   }
   .sheet.wide {
     width: min(68rem, calc(100% - 2rem));
+    /* An editor with tabs keeps one height, so switching tabs doesn't move it about. */
+    height: min(44rem, calc(100% - 2rem));
   }
   header {
     display: flex;
