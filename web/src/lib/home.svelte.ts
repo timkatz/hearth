@@ -35,6 +35,8 @@ export class Home {
     });
     void this.loadLabels();
     setInterval(() => void this.loadLabels(), 60_000);
+    void this.loadWeather();
+    setInterval(() => void this.loadWeather(), 5 * 60_000);
   }
 
   get(id: string | undefined): Entity | undefined {
@@ -68,6 +70,16 @@ export class Home {
     this.labelsLoaded = true;
     for (const id of Object.keys(this.labels)) if (!choices.some((c) => c.id === id)) delete this.labels[id];
     for (const choice of choices) this.labels[choice.id] = choice.name.replace(/ \((iCloud|shared)\)/g, "");
+  }
+
+  /** Hearth's own weather (Settings, Weather) arrives beside the home's entities, as one more. */
+  async loadWeather() {
+    const weather: Entity | null = await fetch("/api/weather")
+      .then((r) => r.json())
+      .catch(() => undefined);
+    if (weather === undefined) return; // couldn't ask; keep what we have
+    if (weather) this.entities[weather.id] = this.confirmed[weather.id] = weather;
+    else delete this.entities["weather.hearth"];
   }
 
   subscribe(ids: string[]) {

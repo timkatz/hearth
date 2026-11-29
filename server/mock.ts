@@ -105,6 +105,7 @@ export function createMockSource(latencyMs = 150): EntitySource {
 
   return {
     mode: "mock",
+    location: async () => ({ name: "San Francisco", latitude: 37.77, longitude: -122.42 }),
     get: (id) => entities.get(id),
     list: () => [...entities.values()],
     // A plausible clear day: nothing before sunrise, a smooth rise to early afternoon, and down again.

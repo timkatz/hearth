@@ -15,6 +15,7 @@ import SceneTile from "./SceneTile.svelte";
 import ScenesTile from "./ScenesTile.svelte";
 import SecureTile from "./SecureTile.svelte";
 import VacuumTile from "./VacuumTile.svelte";
+import WeatherTile from "./WeatherTile.svelte";
 
 export const widgets: Record<Widget["type"], Component<{ widget: Widget }>> = {
   clock: ClockTile,
@@ -32,4 +33,5 @@ export const widgets: Record<Widget["type"], Component<{ widget: Widget }>> = {
   calendar: CalendarTile,
   list: ListTile,
   assist: AssistTile,
+  weather: WeatherTile,
 };

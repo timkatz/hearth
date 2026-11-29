@@ -3,13 +3,14 @@
   // and what the device is reporting.
   import type { CalendarEvent, HistoryPoint, ListItem } from "../../../shared/protocol";
   import { updateWidget, widgetById } from "../lib/board.svelte";
-  import { brightnessPercent, num } from "../lib/format";
+  import { brightnessPercent, conditionText, degrees, num } from "../lib/format";
   import { hold } from "../lib/hold";
   import { home } from "../lib/home.svelte";
   import Icon from "../lib/Icon.svelte";
   import { remote } from "../lib/remote.svelte";
   import { ui } from "../lib/ui.svelte";
   import { CLOCK_STYLES, kindOf } from "../widgets/catalog";
+  import WeatherGlyph from "../widgets/WeatherGlyph.svelte";
 
   let { id }: { id: string } = $props();
   let widget = $derived(widgetById(id));
@@ -198,6 +199,30 @@
     {:else}
       <p class="note">{history.failed ? "Today's history can't be read right now." : "No readings yet today."}</p>
     {/if}
+  {:else if widget?.type === "weather" && entity}
+    <div class="now">
+      <WeatherGlyph condition={entity.state} size="4rem" />
+      <b>{degrees(entity.attributes.temperature)}</b>
+      <span>{conditionText(entity)}</span>
+    </div>
+    <dl>
+      {#if entity.attributes.apparent_temperature !== undefined}<div><dt>Feels like</dt><dd>{degrees(entity.attributes.apparent_temperature)}</dd></div>{/if}
+      {#if entity.attributes.humidity !== undefined}<div><dt>Humidity</dt><dd>{Math.round(Number(entity.attributes.humidity))}%</dd></div>{/if}
+      {#if entity.attributes.wind_speed !== undefined}<div><dt>Wind</dt><dd>{Math.round(Number(entity.attributes.wind_speed))} {entity.attributes.wind_speed_unit ?? ""}</dd></div>{/if}
+    </dl>
+    {#if Array.isArray(entity.attributes.forecast)}
+      <ul class="days">
+        {#each entity.attributes.forecast as day, i (day.date)}
+          <li>
+            <span>{i === 0 ? "Today" : new Date(`${day.date}T12:00`).toLocaleDateString(undefined, { weekday: "long" })}</span>
+            <WeatherGlyph condition={day.condition} size="1.7rem" />
+            <span class="rain">{day.rain ? `${day.rain}%` : ""}</span>
+            <span class="lo">{degrees(day.low)}</span>
+            <b>{degrees(day.high)}</b>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {:else if widget?.type === "camera" && widget.entity}
     <!-- The stream is a run of pictures the browser draws as they arrive. -->
     <img class="live" src="/api/camera?entity={encodeURIComponent(widget.entity)}&live" alt="{title} live view" />
@@ -296,6 +321,50 @@
     background: #fff;
     color: #1c1c1e;
     font-weight: 700;
+  }
+  .now {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .now b {
+    font-family: var(--font-rounded);
+    font-size: 4rem;
+    line-height: 1;
+    font-weight: 600;
+  }
+  .now span {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .days {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .days li {
+    display: grid;
+    grid-template-columns: 1fr 2rem 3rem 3rem 3rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .days .rain {
+    color: #7cc4ff;
+    font-size: 0.875rem;
+  }
+  .days .lo {
+    color: rgba(255, 255, 255, 0.6);
+    text-align: right;
+  }
+  .days b {
+    text-align: right;
   }
   .field {
     display: flex;

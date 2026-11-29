@@ -3,6 +3,7 @@
   import { board, saveBoard } from "../lib/board.svelte";
   import { home } from "../lib/home.svelte";
   import IcloudSettings from "./IcloudSettings.svelte";
+  import WeatherSettings from "./WeatherSettings.svelte";
   import Sheet from "../lib/Sheet.svelte";
   import { ui } from "../lib/ui.svelte";
 
@@ -88,6 +89,7 @@
         · following {entityCount} {entityCount === 1 ? "device" : "devices"}
       </p>
     </div>
+    <WeatherSettings />
     <IcloudSettings />
   {/if}
 </Sheet>

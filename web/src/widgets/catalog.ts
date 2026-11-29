@@ -25,6 +25,7 @@ export const KINDS: WidgetKind[] = [
   { type: "calendar", name: "Upcoming events", icon: "calendar", domain: "calendar", size: { w: 2, h: 1 } },
   { type: "list", name: "Shared list", icon: "list", domain: "todo", size: { w: 1, h: 2 } },
   { type: "camera", name: "Camera", icon: "camera", domain: "camera", size: { w: 2, h: 1 } },
+  { type: "weather", name: "Weather", icon: "sun", domain: "weather", size: { w: 2, h: 1 } },
 ];
 
 export function kindOf(type: Widget["type"]): WidgetKind | undefined {

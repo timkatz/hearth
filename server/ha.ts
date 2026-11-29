@@ -3,6 +3,7 @@ import {
   callService,
   createConnection,
   createLongLivedTokenAuth,
+  getConfig,
   subscribeEntities,
   type HassEntity,
 } from "home-assistant-js-websocket";
@@ -41,6 +42,10 @@ export async function createHaSource(url: string, token: string): Promise<Entity
   });
 
   return {
+    async location() {
+      const config = await getConfig(connection).catch(() => null);
+      return config ? { name: config.location_name || "Home", latitude: config.latitude, longitude: config.longitude } : null;
+    },
     mode: "live",
     get: (id) => entities.get(id),
     async energy() {

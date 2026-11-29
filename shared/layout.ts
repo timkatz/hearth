@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const Widget = z.object({
   id: z.string(),
-  type: z.enum(["clock", "light", "lock", "cover", "climate", "fan", "vacuum", "energy", "scene", "scenes", "media", "camera", "calendar", "list", "assist"]),
+  type: z.enum(["clock", "light", "lock", "cover", "climate", "fan", "vacuum", "energy", "scene", "scenes", "media", "camera", "calendar", "list", "assist", "weather"]),
   col: z.number().int().min(1),
   row: z.number().int().min(1),
   w: z.number().int().min(1).default(1),
@@ -49,6 +49,8 @@ export type Context = z.infer<typeof Context>;
 export const Layout = z.object({
   faces: z.array(Face).min(1),
   context: Context,
+  // Where Hearth's own weather is for, when the home has no weather source of its own.
+  weather: z.object({ name: z.string(), latitude: z.number(), longitude: z.number(), unit: z.enum(["F", "C"]).default("F") }).optional(),
   standby: z.object({
     active: z.string(),
     idleSeconds: z.number().int().min(0), // 0 = never start on its own

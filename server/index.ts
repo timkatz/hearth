@@ -9,6 +9,7 @@ import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX
 import { createMockSource } from "./mock";
 import { localLayoutPath, sampleLayoutPath } from "./paths";
 import type { EntitySource } from "./source";
+import { searchPlaces, WEATHER_ID, weatherFor } from "./weather";
 
 const port = Number(process.env.PORT ?? 8787);
 // A real home's layout names its own entities, so it is kept apart from the sample and is
@@ -39,11 +40,29 @@ app.put("/api/layout", async (c) => {
   return c.json(parsed.data);
 });
 
+// Hearth's own weather, when a place has been chosen for it in Settings.
+async function ownWeather(): Promise<Entity | null> {
+  const layout = Layout.safeParse(await Bun.file(await readLayoutPath()).json());
+  return layout.success && layout.data.weather ? weatherFor(layout.data.weather) : null;
+}
+app.get("/api/weather", async (c) => c.json(await ownWeather()));
+app.get("/api/weather/search", async (c) => {
+  const query = (c.req.query("q") ?? "").trim();
+  return c.json(query.length < 2 ? [] : await searchPlaces(query).catch(() => []));
+});
+app.get("/api/weather/home", async (c) => {
+  const place = await source.location().catch(() => null);
+  // Rounded to about a kilometre: enough for weather, and no more exact than that.
+  return c.json(place && { name: place.name, latitude: Math.round(place.latitude * 100) / 100, longitude: Math.round(place.longitude * 100) / 100 });
+});
+
 // Every entity, slimmed to what a picker needs.
 app.get("/api/entities", async (c) => {
   // ?icloud asks for just the iCloud lists and calendar, which is all a screen needs to name them.
   if (c.req.query("icloud") !== undefined) return c.json(await icloudChoices());
-  return c.json([...source.list().map((e) => ({ id: e.id, name: e.name, state: e.state })), ...(await icloudChoices())]);
+  const weather = await ownWeather();
+  const own = weather ? [{ id: WEATHER_ID, name: `${weather.name} (Hearth weather)`, state: weather.state }] : [];
+  return c.json([...source.list().map((e) => ({ id: e.id, name: e.name, state: e.state })), ...own, ...(await icloudChoices())]);
 });
 
 // Signing in to iCloud. The password passes straight through to the helper, which keeps it in the keychain.

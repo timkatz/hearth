@@ -18,6 +18,29 @@
 
   let { face }: { face: Face } = $props();
   let wallpaper = $derived(look());
+
+  // Everything fits on one screen: if the widgets need more rows than the setting asks for,
+  // the rows get shorter rather than running off the bottom. The browser places the tiles,
+  // so the number of rows it used is read back from the grid.
+  let grid = $state<HTMLElement>();
+  let rowsUsed = $state(0);
+  function countRows() {
+    if (!grid) return;
+    const tracks = getComputedStyle(grid).gridTemplateRows;
+    rowsUsed = tracks === "none" ? 0 : tracks.split(" ").length;
+  }
+  $effect(() => {
+    // re-count whenever what is on the face, or how wide the grid is, changes
+    void board.layout?.faces[0]?.widgets.map((w) => `${w.id}${w.w}${w.h}`).join();
+    void board.layout?.faces[0]?.columns;
+    const frame = requestAnimationFrame(countRows);
+    const observer = grid ? new ResizeObserver(countRows) : undefined;
+    if (grid) observer!.observe(grid);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  });
   // ?glass=frosted tries another glass for this visit without saving it.
   let glass = $derived(new URLSearchParams(location.search).get("glass") ?? board.layout?.faces[0]?.glass ?? "standard");
 
@@ -124,7 +147,7 @@
     onpointermove={released}
     oncontextmenu={(event) => event.preventDefault()}
   >
-    <main style:--columns={face.columns} style:--rows={face.rows}>
+    <main bind:this={grid} style:--columns={face.columns} style:--rows={Math.max(face.rows, rowsUsed)}>
       {#each face.widgets as widget (widget.id)}
         {@const Tile = widgets[widget.type]}
         <div
