@@ -39,6 +39,7 @@ const pick = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase
 const ART_CHOICES: FaceChoice[] = [
   { id: "frame", name: "Frame", values: pick("None", "Black", "White", "Oak", "Walnut", "Gold"), initial: "none", part: "Picture" },
   { id: "size", name: "Size", values: [{ id: "full-screen", name: "Full screen" }, { id: "full-framed", name: "Full, framed" }, ...pick("Large", "Medium", "Small")], initial: "large", part: "Picture" },
+  { id: "fit", name: "When framed to the screen", values: [{ id: "whole", name: "Whole painting" }, { id: "crop", name: "Fill the window" }], initial: "whole", part: "Picture" },
   { id: "mat", name: "Mat", values: pick("None", "Thin", "Narrow", "Medium", "Wide"), initial: "none", part: "Picture" },
   { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white", part: "Picture" },
   { id: "wall", name: "Wall", values: pick("Picture", "Mat", "Dark", "Light", "Color", "Black"), initial: "picture", part: "Wall" },

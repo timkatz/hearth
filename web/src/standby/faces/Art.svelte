@@ -76,7 +76,7 @@
   });
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background-color={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:whole={bezel && o.fit !== "crop"} style:--ar={ratio} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background-color={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
@@ -508,5 +508,28 @@
   .sb:is(.over-light, .over-card):is(.full, .floats) :is(.caption span, .sub) {
     color: inherit;
     opacity: 0.75;
+  }
+  /* Framed to the screen, whole painting: the window takes the painting's own shape, as
+     large as the mat allows, so nothing of it is cut off. The mat is wider where the
+     painting is narrower than the screen. */
+  .bezel.whole:not(.full) .frame {
+    width: auto;
+    height: auto;
+  }
+  .bezel.whole:not(.full) .mat {
+    width: min(100cqw, calc(100cqh * var(--ar)));
+    height: auto;
+    aspect-ratio: var(--ar);
+  }
+  /* ...and labels that float keep to the painting, wherever its window has come to lie. */
+  .sb.bezel.whole.floats:not(.full) .foot {
+    --pad: calc(var(--edge) + var(--rimw));
+    --room-w: calc(100cqw - 2 * var(--pad));
+    --room-h: calc(100cqh - 2 * var(--pad));
+    --pic-w: min(var(--room-w), calc(var(--room-h) * var(--ar)));
+    --pic-h: min(var(--room-h), calc(var(--room-w) / var(--ar)));
+    left: calc(50% - var(--pic-w) / 2 + 2.5cqh);
+    right: calc(50% - var(--pic-w) / 2 + 2.5cqh);
+    bottom: calc(var(--pad) + (var(--room-h) - var(--pic-h)) / 2 + 2.5cqh);
   }
 </style>

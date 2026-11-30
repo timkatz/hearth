@@ -161,6 +161,7 @@ struct StandbyOptions: View {
             Section("Art face") {
                 Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } }), options: (collections).map { ($0.id, $0.name) })
                 Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("full-framed", "Full screen, framed")] + [("large", "Hung on the wall")])
+                Choice("When framed to the screen", selection: artOption("fit", standby?.faces["art"]?.options?["fit"] ?? "whole"), options: [("whole", "Show the whole painting"), ("crop", "Fill the window, cropped")])
                 Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) })
                 Choice("Mat", selection: artOption("mat", standby?.faces["art"]?.options?["mat"] ?? "none"), options: (["none", "thin", "narrow", "medium", "wide"]).map { ($0, $0.capitalized) })
                 Choice("Mat color", selection: artOption("matcolor", standby?.faces["art"]?.options?["matcolor"] ?? "white"), options: (["white", "cream", "stone", "charcoal", "black"]).map { ($0, $0.capitalized) })

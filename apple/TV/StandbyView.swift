@@ -353,8 +353,8 @@ private struct ArtFace: View {
                 .foregroundStyle(lightWall && !full && !briefly ? Color(hex: 0x1D1B18) : .white)
                 // Framed to the screen: shown briefly they lie wholly inside the picture; shown
                 // always they sit on the mat beneath it, clear of the painting.
-                .padding(.horizontal, bezel ? bezelEdge + (briefly ? 34 : 6) : 70)
-                .padding(.bottom, bezel ? (briefly ? bezelEdge + 34 : rim + max(10, (bezelBand - rim - 96) / 2)) : 46)
+                .padding(.horizontal, bezel ? (briefly ? (picture.map { bezelWindow($0, in: screen.size).minX } ?? bezelEdge) + 34 : bezelEdge + 6) : 70)
+                .padding(.bottom, bezel ? (briefly ? (picture.map { screen.size.height - bezelWindow($0, in: screen.size).maxY } ?? bezelEdge) + 34 : rim + max(10, (bezelBand - rim - 96) / 2)) : 46)
                 .opacity(briefly && !captionShown ? 0 : 1)
                 .animation(.easeInOut(duration: 1.4), value: captionShown)
             }
@@ -385,7 +385,8 @@ private struct ArtFace: View {
             // cut in it, cropped to the window's shape.
             let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing")
             let edge = bezelEdge
-            let window = CGSize(width: screen.width - edge * 2, height: screen.height - edge - bezelBand)
+            let window = bezelWindow(picture, in: screen).size
+            let room = CGSize(width: screen.width - edge * 2 - 12, height: screen.height - edge - bezelBand - 12)
             Image(uiImage: picture)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
@@ -399,7 +400,7 @@ private struct ArtFace: View {
                 .padding(6)
                 .background(LinearGradient(colors: [Color(hex: 0xDEDBD3), Color(hex: 0xF4F2EC), .white], startPoint: .top, endPoint: .bottom))
                 .overlay(Rectangle().strokeBorder(.black.opacity(0.14), lineWidth: 1))
-                .position(x: screen.width / 2, y: edge + window.height / 2)
+                .position(x: screen.width / 2, y: edge + (room.height + 12) / 2)
             if rim > 0 {
                 // black is flat, so it runs into the television's own black surround
                 Rectangle().strokeBorder(options["frame"] == "black" ? AnyShapeStyle(Color.black) : AnyShapeStyle(frameFill), lineWidth: rim)
@@ -441,6 +442,16 @@ private struct ArtFace: View {
         let mat: CGFloat = chosen == "thin" ? 26 : chosen == "narrow" ? 54 : chosen == "wide" ? 162 : chosen == "medium" || rim == 0 ? 97 : 0
         return mat + rim
     }
+    /// Where the picture's window lies on the screen when framed to it: the whole painting
+    /// in a window of its own shape, or the room filled and the painting cropped.
+    private func bezelWindow(_ picture: UIImage, in screen: CGSize) -> CGRect {
+        let edge = bezelEdge
+        let room = CGSize(width: screen.width - edge * 2 - 12, height: screen.height - edge - bezelBand - 12)
+        let ratio = picture.size.width / max(1, picture.size.height)
+        let size = options["fit"] != "crop" ? CGSize(width: min(room.width, room.height * ratio), height: min(room.height, room.width / ratio)) : room
+        return CGRect(x: (screen.width - size.width) / 2, y: edge + 6 + (room.height - size.height) / 2, width: size.width, height: size.height)
+    }
+
     /// ...and from its bottom edge, which is deeper when a label is always shown beneath.
     private var bezelBand: CGFloat {
         let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing")
