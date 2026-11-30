@@ -76,7 +76,7 @@
   });
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
@@ -447,5 +447,41 @@
      black surround instead of standing apart from it. */
   .rim.frame-black {
     background: #000;
+  }
+  /* The label's size, and what it lies on when it floats over the picture. */
+  .caption,
+  .corner {
+    zoom: var(--label-zoom, 1);
+  }
+  .sb.over-light:is(.full, .floats) :is(.caption, .corner) {
+    background: rgba(250, 249, 245, 0.84);
+    color: #1d1b18;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 1cqh 3cqh rgba(0, 0, 0, 0.25);
+  }
+  .sb.over-card:is(.full, .floats) :is(.caption, .corner) {
+    background: #f4efe4;
+    color: #2a2622;
+    border-radius: 0.5cqh;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    font-family: "Fraunces", "Iowan Old Style", Georgia, serif;
+    box-shadow: 0 0.2cqh 0.4cqh rgba(0, 0, 0, 0.35), 0 1.2cqh 3cqh rgba(0, 0, 0, 0.3);
+  }
+  .sb.over-plain:is(.full, .floats) :is(.caption, .corner) {
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 0;
+    color: #fff;
+    text-shadow: 0 0.2cqh 0.6cqh rgba(0, 0, 0, 0.85), 0 0 2.4cqh rgba(0, 0, 0, 0.6);
+  }
+  .sb:is(.over-light, .over-card):is(.full, .floats) :is(.caption, .corner),
+  .sb:is(.over-light, .over-card):is(.full, .floats) :is(.caption, .corner) :global(*) {
+    text-shadow: none;
+  }
+  .sb:is(.over-light, .over-card):is(.full, .floats) :is(.caption span, .sub) {
+    color: inherit;
+    opacity: 0.75;
   }
 </style>

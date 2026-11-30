@@ -338,20 +338,16 @@ private struct ArtFace: View {
                 HStack(alignment: .bottom) {
                     if let work, options["label"] != "hidden" {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(work.title).font(.system(size: 34, weight: .bold)).lineLimit(2)
-                            Text(work.artist + (work.date.isEmpty ? "" : ", \(work.date)")).font(.system(size: 27)).opacity(0.85)
+                            Text(work.title).font(labelFont(34, .bold)).lineLimit(2)
+                            Text(work.artist + (work.date.isEmpty ? "" : ", \(work.date)")).font(labelFont(27, .regular)).opacity(0.85)
                         }
-                        .padding(.horizontal, 26)
-                        .padding(.vertical, 16)
-                        .background(.black.opacity(full || briefly ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .modifier(LabelPlate(style: options["labelstyle"] ?? "glass", floating: full || briefly, scale: labelScale))
                     }
                     Spacer(minLength: 40)
                     if options["corner"] != "nothing" {
-                    Text(Format.time(date, hour24: layout.clock24 ?? false))
-                        .font(.system(size: 66, weight: .bold, design: .rounded))
-                        .padding(.horizontal, 26)
-                        .padding(.vertical, 10)
-                        .background(.black.opacity(full || briefly ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        Text(Format.time(date, hour24: layout.clock24 ?? false))
+                            .font(.system(size: 66 * labelScale, weight: .bold, design: options["labelstyle"] == "card" ? .serif : .rounded))
+                            .modifier(LabelPlate(style: options["labelstyle"] ?? "glass", floating: full || briefly, scale: labelScale))
                     }
                 }
                 .foregroundStyle(lightWall && !full && !briefly ? Color(hex: 0x1D1B18) : .white)
@@ -472,6 +468,18 @@ private struct ArtFace: View {
         case "mat": return !["charcoal", "black"].contains(options["matcolor"] ?? "white")
         default: return false
         }
+    }
+
+    private var labelScale: CGFloat {
+        switch options["labelsize"] {
+        case "small": return 0.8
+        case "large": return 1.3
+        case "extra-large": return 1.65
+        default: return 1
+        }
+    }
+    private func labelFont(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+        .system(size: size * labelScale, weight: weight, design: options["labelstyle"] == "card" ? .serif : .default)
     }
 
     private var frameWidth: CGFloat {
@@ -856,6 +864,36 @@ private struct FloatFace: View {
             .padding(.leading, 110)
             .padding(.top, 90)
             .modifier(Drift(date: date))
+        }
+    }
+}
+
+/// What a label lies on when it floats over a painting: dark or light glass, a museum's
+/// card, or nothing but its own shadow.
+private struct LabelPlate: ViewModifier {
+    let style: String
+    let floating: Bool
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        let padded = content.padding(.horizontal, 26 * scale).padding(.vertical, 14 * scale)
+        if !floating {
+            padded
+        } else {
+            switch style {
+            case "light":
+                padded.foregroundStyle(Color(hex: 0x1D1B18))
+                    .background(Color(hex: 0xFAF9F5).opacity(0.86), in: RoundedRectangle(cornerRadius: 22 * scale, style: .continuous))
+            case "card":
+                padded.foregroundStyle(Color(hex: 0x2A2622))
+                    .background(Color(hex: 0xF4EFE4), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .shadow(color: .black.opacity(0.4), radius: 14, y: 8)
+            case "plain":
+                content.foregroundStyle(.white).shadow(color: .black.opacity(0.85), radius: 6, y: 2).shadow(color: .black.opacity(0.6), radius: 24)
+            default:
+                padded.foregroundStyle(.white)
+                    .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 22 * scale, style: .continuous))
+            }
         }
     }
 }
