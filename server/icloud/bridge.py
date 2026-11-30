@@ -18,6 +18,7 @@ import os
 import secrets
 import sys
 import threading
+import time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -80,6 +81,22 @@ def resume() -> None:
     except Exception as error:  # no stored password, expired session, Apple unreachable
         print(f"icloud: could not resume the saved session ({type(error).__name__}); sign in again from Hearth")
         api = None
+
+
+RETRY_FIRST, RETRY_MOST = 15, 900  # seconds
+
+
+def keep_resuming() -> None:
+    """A start while the network is down fails to resume a good session. Try again, less and
+    less often, until it works, someone signs in, or someone signs out."""
+    delay = RETRY_FIRST
+    while True:
+        time.sleep(delay)
+        delay = min(delay * 2, RETRY_MOST)
+        with lock:
+            if api is not None or not ACCOUNT_FILE.exists():
+                return
+            resume()
 
 
 def sign_in(email: str, password: str) -> dict:
@@ -314,5 +331,6 @@ if __name__ == "__main__":
     TOKEN_FILE.write_text(TOKEN)
     TOKEN_FILE.chmod(0o600)
     resume()
+    threading.Thread(target=keep_resuming, daemon=True).start()
     print(f"icloud: helper listening on {HOST}:{PORT} ({'signed in as ' + str(masked(account)) if signed_in() else 'not signed in'})")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

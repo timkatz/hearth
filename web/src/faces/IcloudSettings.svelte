@@ -29,10 +29,11 @@
     status = await fetch("/api/icloud/status").then((r) => r.json()).catch(() => null);
     checked = true;
   }
-  // The server starts iCloud itself; while it isn't up yet, keep asking.
+  // The server starts iCloud itself, and after a restart it may sign back in on its own a
+  // while later, so keep asking until signed in.
   onMount(() => {
     void refresh();
-    const timer = setInterval(() => !status?.running && !busy && void refresh(), 3000);
+    const timer = setInterval(() => !status?.signedIn && !busy && void refresh(), 3000);
     return () => clearInterval(timer);
   });
 

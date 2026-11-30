@@ -128,6 +128,9 @@
     background: rgba(120, 120, 128, 0.14);
     box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
     overflow: hidden;
+    /* The sheet is a flex column that scrolls; without this, a block that clips its
+       overflow is squeezed to a sliver once the settings are taller than the sheet. */
+    flex-shrink: 0;
   }
   .section.padded {
     padding: 0.85rem 0.95rem 0.95rem;
