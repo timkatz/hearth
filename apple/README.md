@@ -64,8 +64,8 @@ Set `TEST_RUNNER_HEARTH_SHOTS` to a folder to keep a screenshot of each step.
 - Hold a tile for its card: every control it has, and its readings.
 - Settings changes the wallpaper, glass, grid and tiles, and the standby face and options.
   Changes are saved to the server, so every screen showing this home follows.
-- In standby, left and right change the face; on the Art face, up and down turn through
-  the paintings. Hold for the standby options.
+- In standby, the arrows change the face. On the Art face, left and right turn through the
+  paintings and up and down change the face. Hold for the standby options.
 
 ## Not built yet
 

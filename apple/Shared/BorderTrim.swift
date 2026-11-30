@@ -10,6 +10,52 @@ enum BorderTrim {
     private static let flat = 22.0
     private static let different = 34.0
 
+    /// Whether this is a studio photograph: a painting on its easel beside a grey calibration
+    /// card, which is a strip of neutral greys stepping steadily from dark to light. The rule
+    /// is the web app's `hasGreyCard`. Such a photograph is left out rather than cropped.
+    static func hasGreyCard(_ image: UIImage) -> Bool {
+        guard let source = image.cgImage else { return false }
+        let width = sample
+        let height = max(1, Int(Double(source.height) * Double(sample) / Double(source.width)))
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        func at(_ x: Int, _ y: Int) -> (tone: Double, grey: Bool) {
+            let i = (y * width + x) * 4
+            let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+            return (0.299 * Double(r) + 0.587 * Double(g) + 0.114 * Double(b), max(r, g, b) - min(r, g, b) < 18)
+        }
+        func ramp(_ length: Int, _ point: (Int) -> (tone: Double, grey: Bool)) -> Bool {
+            for way in [1.0, -1.0] {
+                var start = 0, low = 255.0, high = 0.0, last = 0.0
+                for i in 0..<length {
+                    let p = point(i)
+                    if !p.grey || (i > start && (p.tone - last) * way < -6) {
+                        start = i + (p.grey ? 0 : 1)
+                        low = 255
+                        high = 0
+                    }
+                    if p.grey {
+                        low = min(low, p.tone)
+                        high = max(high, p.tone)
+                        last = p.tone
+                        if Double(i - start + 1) >= Double(length) * 0.35 && high - low >= 100 { return true }
+                    }
+                }
+            }
+            return false
+        }
+        var rows = 0, columns = 0
+        for y in 0..<height where Double(y) < Double(height) * 0.25 || Double(y) >= Double(height) * 0.75 {
+            if ramp(width, { at($0, y) }) { rows += 1 }
+        }
+        for x in 0..<width where Double(x) < Double(width) * 0.25 || Double(x) >= Double(width) * 0.75 {
+            if ramp(height, { at(x, $0) }) { columns += 1 }
+        }
+        return rows >= 3 || columns >= 3
+    }
+
     static func trimmed(_ image: UIImage) -> UIImage {
         guard let source = image.cgImage else { return image }
         let width = sample

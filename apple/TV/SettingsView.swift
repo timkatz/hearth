@@ -144,7 +144,7 @@ struct StandbyOptions: View {
                         .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
                 }
                 Text(face.title).font(.system(size: 44, weight: .bold))
-                Text("In standby, left and right change the face. Hold to come back here.")
+                Text(face == .art ? "In standby, left and right turn through the paintings; up and down change the face. Hold to come back here." : "In standby, the arrows change the face. Hold to come back here.")
                     .font(.system(size: 26)).foregroundStyle(.secondary)
             }
             .frame(width: 900, alignment: .leading)
@@ -162,7 +162,7 @@ struct StandbyOptions: View {
                 Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } }), options: (collections).map { ($0.id, $0.name) })
                 Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("full-framed", "Full screen, framed")] + [("large", "Hung on the wall")])
                 Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) })
-                Choice("Mat", selection: artOption("mat", standby?.faces["art"]?.options?["mat"] ?? "none"), options: (["none", "narrow", "medium", "wide"]).map { ($0, $0.capitalized) })
+                Choice("Mat", selection: artOption("mat", standby?.faces["art"]?.options?["mat"] ?? "none"), options: (["none", "thin", "narrow", "medium", "wide"]).map { ($0, $0.capitalized) })
                 Choice("Mat color", selection: artOption("matcolor", standby?.faces["art"]?.options?["matcolor"] ?? "white"), options: (["white", "cream", "stone", "charcoal", "black"]).map { ($0, $0.capitalized) })
                 Choice("Wall", selection: artOption("wall", standby?.faces["art"]?.options?["wall"] ?? "picture"), options: [("picture", "The picture, blurred")] + [("mat", "The mat, to the edges")] + (["dark", "light", "color", "black"]).map { ($0, $0.capitalized) })
                 Choice("Label", selection: artOption("label", standby?.faces["art"]?.options?["label"] ?? "title-and-painter"), options: [("title-and-painter", "Always")] + [("briefly", "With each new painting, then fades")] + [("hidden", "Hidden")])

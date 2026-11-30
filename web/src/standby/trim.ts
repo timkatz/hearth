@@ -5,6 +5,8 @@
 // one flat tone, and clearly darker (or lighter) than the picture inside. A cap keeps a
 // painting that simply has a dark edge from being eaten into.
 
+import { SvelteSet } from "svelte/reactivity";
+
 const SAMPLE = 160; // examine the picture at this many pixels across
 const MAX_TRIM = 0.12; // never take more than this share from one side
 const FLAT = 22; // a border line varies less than this
@@ -55,6 +57,54 @@ export function findBorder(pixels: Uint8ClampedArray, width: number, height: num
   return { left: pad(left, width), right: pad(right, width), top: pad(top, height), bottom: pad(bottom, height) };
 }
 
+/**
+ * Whether this is a studio photograph rather than the painting alone: conservators shoot a
+ * work on its easel beside a grey calibration card. The card is a strip of neutral greys
+ * stepping steadily from dark to light, which a painting does not contain; it is looked
+ * for along each edge. Such a photograph cannot be cropped into a picture, so it is left out.
+ */
+export function hasGreyCard(pixels: Uint8ClampedArray, width: number, height: number): boolean {
+  const at = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!;
+    return { tone: 0.299 * r + 0.587 * g + 0.114 * b, grey: Math.max(r, g, b) - Math.min(r, g, b) < 18 };
+  };
+  // a long run of grey that only ever gets lighter (or only darker), across a wide range
+  const ramp = (length: number, point: (i: number) => { tone: number; grey: boolean }) => {
+    for (const way of [1, -1]) {
+      let start = 0, low = 255, high = 0, last = 0;
+      for (let i = 0; i < length; i++) {
+        const p = point(i);
+        if (!p.grey || (i > start && (p.tone - last) * way < -6)) {
+          start = i + (p.grey ? 0 : 1);
+          low = 255;
+          high = 0;
+        }
+        if (p.grey) {
+          low = Math.min(low, p.tone);
+          high = Math.max(high, p.tone);
+          last = p.tone;
+          if (i - start + 1 >= length * 0.35 && high - low >= 100) return true;
+        }
+      }
+    }
+    return false;
+  };
+  let rows = 0, columns = 0;
+  for (let y = 0; y < height; y++) {
+    if (y >= height * 0.25 && y < height * 0.75) continue;
+    if (ramp(width, (x) => at(x, y))) rows++;
+  }
+  for (let x = 0; x < width; x++) {
+    if (x >= width * 0.25 && x < width * 0.75) continue;
+    if (ramp(height, (y) => at(x, y))) columns++;
+  }
+  return rows >= 3 || columns >= 3;
+}
+
+/** Pictures found to be studio photographs; the Art face passes over them. */
+export const rejected = new SvelteSet<string>();
+
 const done = new Map<string, Promise<string>>();
 
 /** An address for the painting with any photographed frame cut away. Falls back to the original. */
@@ -81,7 +131,9 @@ async function cut(address: string): Promise<string> {
   const context = sample.getContext("2d", { willReadFrequently: true });
   if (!context) return source;
   context.drawImage(picture, 0, 0, width, height);
-  const trim = findBorder(context.getImageData(0, 0, width, height).data, width, height);
+  const data = context.getImageData(0, 0, width, height).data;
+  if (hasGreyCard(data, width, height)) rejected.add(address);
+  const trim = findBorder(data, width, height);
   if (!trim.left && !trim.right && !trim.top && !trim.bottom) return source;
 
   const x = trim.left * picture.naturalWidth;

@@ -90,10 +90,12 @@ struct StandbyView: View {
         .onPlayPauseCommand { model.touch() }
         .onMoveCommand { direction in
             switch direction {
-            case .left: change(face, by: -1)
-            case .right: change(face, by: 1)
-            case .up: if face == .art { artStep -= 1 }
-            case .down: if face == .art { artStep += 1 }
+            // On the Art face a sideways swipe turns to another painting, as leafing through
+            // pictures does; up and down always change the face.
+            case .left: if face == .art { artStep -= 1 } else { change(face, by: -1) }
+            case .right: if face == .art { artStep += 1 } else { change(face, by: 1) }
+            case .up: change(face, by: -1)
+            case .down: change(face, by: 1)
             @unknown default: break
             }
         }
@@ -277,7 +279,14 @@ private struct ArtFace: View {
 
     @State private var works: [Artwork] = []
     @State private var loaded: [String: UIImage] = [:]
-    @State private var captionShown = true
+    /// When this face, or a painting asked for by hand, appeared.
+    @State private var arrived = Date()
+    /// "With each new painting": the label and clock show for the first seconds of each
+    /// painting's turn, then fade. Worked out from the clock, so nothing can leave them up.
+    private var captionShown: Bool {
+        let intoTurn = date.timeIntervalSince1970.truncatingRemainder(dividingBy: changeEvery)
+        return intoTurn < 9 || date.timeIntervalSince(arrived) < 9
+    }
     private var briefly: Bool { options["label"] == "briefly" }
 
     private var options: [String: String] { layout.standby.faces["art"]?.options ?? [:] }
@@ -346,17 +355,16 @@ private struct ArtFace: View {
                     }
                 }
                 .foregroundStyle(lightWall && !full && !briefly ? Color(hex: 0x1D1B18) : .white)
-                .padding(.horizontal, bezel ? 110 : 70)
-                .padding(.bottom, bezel ? 90 : 46)
+                // Framed to the screen: shown briefly they lie wholly inside the picture; shown
+                // always they sit on the mat beneath it, clear of the painting.
+                .padding(.horizontal, bezel ? bezelEdge + (briefly ? 34 : 6) : 70)
+                .padding(.bottom, bezel ? (briefly ? bezelEdge + 34 : rim + max(10, (bezelBand - rim - 96) / 2)) : 46)
                 .opacity(briefly && !captionShown ? 0 : 1)
+                .animation(.easeInOut(duration: 1.4), value: captionShown)
             }
         }
-        // "With each new painting": the label and clock show for a few seconds, then fade.
-        .task(id: work?.image) {
-            captionShown = true
-            try? await Task.sleep(for: .seconds(9))
-            withAnimation(.easeInOut(duration: 1.6)) { captionShown = false }
-        }
+        .onAppear { arrived = Date() }
+        .onChange(of: step) { arrived = Date() }
         .task(id: collection) {
             if let api = model.api { works = (try? await api.artworks(collection)) ?? [] }
         }
@@ -364,7 +372,11 @@ private struct ArtFace: View {
             guard let address = work?.image, loaded[address] == nil, let url = URL(string: address) else { return }
             if let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) {
                 if loaded.count > 6 { loaded.removeAll() } // paintings are large; keep only a few
-                loaded[address] = BorderTrim.trimmed(image)
+                if BorderTrim.hasGreyCard(image) {
+                    works.removeAll { $0.image == address } // a studio photograph: pass over it
+                } else {
+                    loaded[address] = BorderTrim.trimmed(image)
+                }
             }
         }
     }
@@ -376,10 +388,8 @@ private struct ArtFace: View {
             // The mat is the wall, the same width all round; the painting fills the window
             // cut in it, cropped to the window's shape.
             let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing")
-            let chosen = options["mat"] ?? "none"
-            let mat: CGFloat = chosen == "narrow" ? 54 : chosen == "wide" ? 162 : chosen == "medium" || rim == 0 ? 97 : 0
-            let edge = mat + rim
-            let window = CGSize(width: screen.width - edge * 2, height: screen.height - edge - (bare ? edge : max(edge, 170)))
+            let edge = bezelEdge
+            let window = CGSize(width: screen.width - edge * 2, height: screen.height - edge - bezelBand)
             Image(uiImage: picture)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
@@ -390,7 +400,8 @@ private struct ArtFace: View {
                 .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
                 .position(x: screen.width / 2, y: edge + window.height / 2)
             if rim > 0 {
-                Rectangle().strokeBorder(frameFill, lineWidth: rim)
+                // black is flat, so it runs into the television's own black surround
+                Rectangle().strokeBorder(options["frame"] == "black" ? AnyShapeStyle(Color.black) : AnyShapeStyle(frameFill), lineWidth: rim)
                     .overlay(Rectangle().strokeBorder(.black.opacity(0.35), lineWidth: 3).padding(rim).blur(radius: 3))
                     .frame(width: screen.width, height: screen.height)
                     .position(x: screen.width / 2, y: screen.height / 2)
@@ -423,9 +434,22 @@ private struct ArtFace: View {
     private var bezel: Bool { options["size"] == "full-framed" || options["frame"] == "bezel" }
     /// How wide the frame is when it runs round the edge of the screen.
     private var rim: CGFloat { frameWidth * 1.6 }
+    /// Framed to the screen: how far the picture's window is from the screen's edge.
+    private var bezelEdge: CGFloat {
+        let chosen = options["mat"] ?? "none"
+        let mat: CGFloat = chosen == "thin" ? 26 : chosen == "narrow" ? 54 : chosen == "wide" ? 162 : chosen == "medium" || rim == 0 ? 97 : 0
+        return mat + rim
+    }
+    /// ...and from its bottom edge, which is deeper when a label is always shown beneath.
+    private var bezelBand: CGFloat {
+        let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing")
+        return bare ? bezelEdge : max(bezelEdge, rim + 150)
+    }
+
     private var matWidth: CGFloat {
         switch options["mat"] ?? "none" {
         case "none" where bezel: return 56
+        case "thin": return 14
         case "narrow": return 28
         case "medium": return 56
         case "wide": return 100

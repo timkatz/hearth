@@ -6,7 +6,7 @@
   import { remote } from "../../lib/remote.svelte";
   import { artNav } from "../artNav.svelte";
   import { summary } from "../summary";
-  import { trimmed } from "../trim";
+  import { rejected, trimmed } from "../trim";
   import type { StandbyProps } from "../types";
 
   interface Artwork {
@@ -52,7 +52,7 @@
   const asked = new URLSearchParams(location.search).get("art");
   let collection = $derived(asked ?? context.art ?? board.layout?.standby.art ?? "vangogh");
   const works = remote<Artwork[]>(() => `/api/art?collection=${encodeURIComponent(collection)}`, () => collection, 6 * 3600_000);
-  let list = $derived(Array.isArray(works.data) ? works.data : []);
+  let list = $derived(Array.isArray(works.data) ? works.data.filter((w) => !rejected.has(w.image)) : []);
   let work = $derived(list.length ? list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);
   // The picture as hung: with any frame the museum photographed round it cut away.
   let hung = $state<{ of: string; src: string } | null>(null);
@@ -76,7 +76,7 @@
   });
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
@@ -213,6 +213,7 @@
   .mat:not(.mat-none) {
     box-shadow: inset 0 0.25cqh 0.7cqh rgba(0, 0, 0, 0.45);
   }
+  .mat-thin { --mat: 1.2cqh; }
   .mat-narrow { --mat: 2.5cqh; }
   .mat-medium { --mat: 5cqh; }
   .mat-wide { --mat: 9cqh; }
@@ -441,5 +442,10 @@
     inset: var(--rimw);
     pointer-events: none;
     box-shadow: inset 0 0.3cqh 1.2cqh rgba(0, 0, 0, 0.35);
+  }
+  /* A black frame at the screen's edge is flat black, so it runs into the screen's own
+     black surround instead of standing apart from it. */
+  .rim.frame-black {
+    background: #000;
   }
 </style>
