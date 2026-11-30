@@ -21,15 +21,23 @@ export const CHARACTERS: Character[] = [
   {
     id: "pebble",
     name: "Pebble",
+    // a sandstone engineer: four legs to stand on, a fifth holding the wrench
     art: `<rect width="100" height="100" fill="#243352"/>
-      <path d="M32 78l-6 13M50 82v13M68 78l6 13" stroke="#5d626b" stroke-width="6" stroke-linecap="round"/>
-      <path d="M22 56c0-20 12-34 30-34 16 0 28 12 28 30 0 16-12 28-30 28S22 72 22 56z" fill="#9aa0a8"/>
-      <path d="M30 40l14-8 10 10-12 8zM62 34l12 12-10 6-8-10z" fill="#b6bbc2"/>
-      <path d="M40 73l12-5 14 5-11 6z" fill="#7d838c"/>
-      <path d="M25 51c4-7 11-7 13 0-2 6-10 7-13 0z" fill="#6fbf73"/>
-      <circle cx="42" cy="56" r="5.5" fill="#ffd66b"/><circle cx="60" cy="56" r="5.5" fill="#ffd66b"/>
-      <circle cx="42" cy="56" r="2.2" fill="#243352"/><circle cx="60" cy="56" r="2.2" fill="#243352"/>
-      <path d="M44 66q7 5 14 0" stroke="#4a4f57" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+      <g transform="translate(5 8) scale(0.88)">
+      <path d="M28 74L16 91M40 80l-5 16M56 82l3 15M70 77l12 14" stroke="#6e4630" stroke-width="6" stroke-linecap="round"/>
+      <path d="M72 46l10-11" stroke="#6e4630" stroke-width="6" stroke-linecap="round"/>
+      <path d="M82 35l3-14" stroke="#cfd6dd" stroke-width="4.500" stroke-linecap="round"/>
+      <path d="M80 19a6 6 0 1 1 10 3" stroke="#cfd6dd" stroke-width="4.500" fill="none" stroke-linecap="round"/>
+      <path d="M20 56c0-20 12-34 30-34 16 0 28 12 28 30 0 16-12 28-30 28S20 72 20 56z" fill="#a9744f"/>
+      <path d="M28 40l14-8 10 10-12 8zM60 34l12 12-10 6-8-10z" fill="#c4926b"/>
+      <path d="M23 52l8-3 3 8-7 4z" fill="#8b5c3d"/>
+      <path d="M25 67q24 11 48 0" stroke="#3a2a22" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <rect x="45" y="68" width="9" height="8" rx="1.800" fill="#ffd23f"/>
+      <rect x="60" y="66" width="4" height="10" rx="1.500" fill="#ff7a59"/>
+      <circle cx="41" cy="52" r="5.500" fill="#ffd66b"/><circle cx="59" cy="52" r="5.500" fill="#ffd66b"/>
+      <circle cx="41" cy="52" r="2.200" fill="#243352"/><circle cx="59" cy="52" r="2.200" fill="#243352"/>
+      <path d="M43 61q7 4.500 14 0" stroke="#5e3d28" stroke-width="2.600" fill="none" stroke-linecap="round"/>
+      </g>`,
   },
   {
     id: "astro",
