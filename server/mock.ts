@@ -38,6 +38,8 @@ function seed(): Entity[] {
     e("scene.away", "unknown", "Away"),
     e("scene.goodnight", "unknown", "Goodnight"),
     e("media_player.kitchen", "paused", "Kitchen speaker", { media_title: "Morning Jazz" }),
+    e("remote.living_room_tv", "on", "Living room TV"),
+    e("media_player.living_room_tv", "idle", "Living room TV", { source_list: ["TV", "Netflix", "YouTube", "Music", "Photos", "Fitness"], source: "TV" }),
     e("camera.front_door", "idle", "Front Door"),
     e("calendar.family", "off", "Family", {
       message: "Dentist",
@@ -105,7 +107,8 @@ export function createMockSource(latencyMs = 150): EntitySource {
 
   return {
     mode: "mock",
-    siblings: async () => [],
+    // the television's player is on the same device as its remote
+    siblings: async (entityId: string) => (entityId === "remote.living_room_tv" ? [entities.get("media_player.living_room_tv")!] : []),
     location: async () => ({ name: "San Francisco", latitude: 37.77, longitude: -122.42 }),
     get: (id) => entities.get(id),
     list: () => [...entities.values()],

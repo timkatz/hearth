@@ -11,6 +11,7 @@ import FanTile from "./FanTile.svelte";
 import LightTile from "./LightTile.svelte";
 import ListTile from "./ListTile.svelte";
 import MediaTile from "./MediaTile.svelte";
+import RemoteTile from "./RemoteTile.svelte";
 import SceneTile from "./SceneTile.svelte";
 import ScenesTile from "./ScenesTile.svelte";
 import SecureTile from "./SecureTile.svelte";
@@ -34,4 +35,5 @@ export const widgets: Record<Widget["type"], Component<{ widget: Widget }>> = {
   list: ListTile,
   assist: AssistTile,
   weather: WeatherTile,
+  remote: RemoteTile,
 };

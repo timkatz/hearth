@@ -11,6 +11,7 @@
   import { ui } from "../lib/ui.svelte";
   import { CLOCK_STYLES, kindOf } from "../widgets/catalog";
   import WeatherGlyph from "../widgets/WeatherGlyph.svelte";
+  import RemotePad from "./RemotePad.svelte";
 
   let { id }: { id: string } = $props();
   let widget = $derived(widgetById(id));
@@ -24,7 +25,7 @@
   // Camera: the other things on the same device (a floodlight, motion detection, a battery).
   let liveView = $state<HTMLImageElement>();
   const related = remote<Entity[]>(
-    () => (widget?.type === "camera" && widget.entity ? `/api/related?entity=${encodeURIComponent(widget.entity)}` : null),
+    () => ((widget?.type === "camera" || widget?.type === "remote") && widget.entity ? `/api/related?entity=${encodeURIComponent(widget.entity)}` : null),
     () => null,
     4000,
   );
@@ -281,6 +282,9 @@
     {#if cameraFacts.length}
       <dl>{#each cameraFacts as [name, value] (name)}<div><dt>{name}</dt><dd>{value}</dd></div>{/each}</dl>
     {/if}
+  {:else if widget?.type === "remote" && entity}
+    <!-- the player on the same device knows the apps it can open -->
+    <RemotePad {entity} player={siblings.find((e) => e.id.startsWith("media_player."))} />
   {:else if widget?.type === "scene" && entity}
     <button class="act" onclick={() => call("turn_on")}>Run scene</button>
   {:else if widget?.type === "clock"}

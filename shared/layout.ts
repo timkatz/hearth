@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const Widget = z.object({
   id: z.string(),
-  type: z.enum(["clock", "light", "lock", "cover", "climate", "fan", "vacuum", "energy", "scene", "scenes", "media", "camera", "calendar", "list", "assist", "weather"]),
+  type: z.enum(["clock", "light", "lock", "cover", "climate", "fan", "vacuum", "energy", "scene", "scenes", "media", "camera", "calendar", "list", "assist", "weather", "remote"]),
   col: z.number().int().min(1),
   row: z.number().int().min(1),
   w: z.number().int().min(1).default(1),
