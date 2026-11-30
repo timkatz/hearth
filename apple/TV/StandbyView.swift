@@ -361,8 +361,13 @@ private struct ArtFace: View {
         }
         .onAppear { arrived = Date() }
         .onChange(of: step) { arrived = Date() }
-        .task(id: collection) {
-            if let api = model.api { works = (try? await api.artworks(collection)) ?? [] }
+        .task(id: collection + (options["shapes"] ?? "")) {
+            if let api = model.api {
+                let all = (try? await api.artworks(collection)) ?? []
+                // "Wide ones only": leave out paintings much narrower than the screen
+                let wide = all.filter { ($0.ratio ?? 2) >= 1.3 }
+                works = options["shapes"] == "wide" && !wide.isEmpty ? wide : all
+            }
         }
         .task(id: work?.image) {
             guard let address = work?.image, loaded[address] == nil, let url = URL(string: address) else { return }
@@ -448,7 +453,10 @@ private struct ArtFace: View {
         let edge = bezelEdge
         let room = CGSize(width: screen.width - edge * 2 - 12, height: screen.height - edge - bezelBand - 12)
         let ratio = picture.size.width / max(1, picture.size.height)
-        let size = options["fit"] != "crop" ? CGSize(width: min(room.width, room.height * ratio), height: min(room.height, room.width / ratio)) : room
+        // "Trimmed a little" lets the window be up to 1.3 times wider (or taller) than the
+        // painting, losing a little of it to bring the mat nearer to even.
+        let grow: CGFloat = options["fit"] == "whole" ? 1 : 1.3
+        let size = options["fit"] != "crop" ? CGSize(width: min(room.width, room.height * ratio * grow), height: min(room.height, room.width * grow / ratio)) : room
         return CGRect(x: (screen.width - size.width) / 2, y: edge + 6 + (room.height - size.height) / 2, width: size.width, height: size.height)
     }
 

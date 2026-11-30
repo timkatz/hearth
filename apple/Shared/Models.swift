@@ -101,6 +101,8 @@ struct Artwork: Decodable, Equatable, Sendable {
     let artist: String
     let date: String
     let image: String
+    /// Width over height, when the museum records it.
+    var ratio: Double?
 }
 
 struct ArtCollection: Decodable, Identifiable, Sendable {

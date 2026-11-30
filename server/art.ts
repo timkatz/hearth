@@ -10,6 +10,8 @@ export interface Artwork {
   date: string;
   image: string;
   link: string;
+  /** Width over height, when the museum records the picture's size. */
+  ratio?: number;
 }
 
 // `from` is the museum asked: The Met by default, or the Art Institute of Chicago ("chicago"),
@@ -81,7 +83,8 @@ async function worksBy(artist: string, limit: number, kinds: RegExp): Promise<Ar
     // The search matches loosely, so keep only this artist's own works of the right kind, with an image.
     if (!o?.primaryImageSmall || !String(o.artistDisplayName).toLowerCase().includes(surname)) continue;
     if (!kinds.test(`${o.classification} ${o.objectName}`)) continue;
-    works.push({ title: o.title, artist: o.artistDisplayName, date: o.objectDate, image: o.primaryImageSmall, link: o.objectURL });
+    const size = (o.measurements ?? []).map((m: any) => m?.elementMeasurements).find((m: any) => m?.Width > 0 && m?.Height > 0);
+    works.push({ title: o.title, artist: o.artistDisplayName, date: o.objectDate, image: o.primaryImageSmall, link: o.objectURL, ratio: size ? Math.round((size.Width / size.Height) * 100) / 100 : undefined });
   }
   return works;
 }
@@ -90,7 +93,7 @@ async function worksBy(artist: string, limit: number, kinds: RegExp): Promise<Ar
 async function chicagoWorksBy(artist: string, limit: number, kinds: RegExp): Promise<Artwork[]> {
   if (Date.now() < refusedUntil) return [];
   await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-  const fields = "id,title,artist_title,date_display,image_id,artwork_type_title";
+  const fields = "id,title,artist_title,date_display,image_id,artwork_type_title,thumbnail";
   const response = await fetch(
     `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(artist)}&query%5Bterm%5D%5Bis_public_domain%5D=true&fields=${fields}&limit=40`,
     { headers: { "AIC-User-Agent": "hearth-home-dashboard" } },
@@ -111,6 +114,7 @@ async function chicagoWorksBy(artist: string, limit: number, kinds: RegExp): Pro
       date: o.date_display ?? "",
       image: `https://www.artic.edu/iiif/2/${o.image_id}/full/1686,/0/default.jpg`,
       link: `https://www.artic.edu/artworks/${o.id}`,
+      ratio: o.thumbnail?.width > 0 && o.thumbnail?.height > 0 ? Math.round((o.thumbnail.width / o.thumbnail.height) * 100) / 100 : undefined,
     }));
 }
 
@@ -123,7 +127,7 @@ export async function artworks(collectionId: string): Promise<Artwork[]> {
   const cached = loaded.get(collectionId);
   if (cached) return cached;
 
-  const file = Bun.file(join(CACHE_DIR, `art-${collectionId}.json`));
+  const file = Bun.file(join(CACHE_DIR, `art-v2-${collectionId}.json`));
   if ((await file.exists()) && Date.now() - file.lastModified < WEEK_MS) {
     const works = (await file.json()) as Artwork[];
     loaded.set(collectionId, works);
@@ -133,14 +137,24 @@ export async function artworks(collectionId: string): Promise<Artwork[]> {
   // One load of a collection at a time, however many screens ask for it.
   const pending = loading.get(collectionId) ?? gather(collectionId);
   loading.set(collectionId, pending);
-  return pending.finally(() => loading.delete(collectionId));
+  const settled = pending.finally(() => loading.delete(collectionId));
+  // Asking a museum afresh can take minutes. If an older answer is on disk (last week's, or
+  // one from before works carried their proportions), show that meanwhile.
+  for (const name of [`art-v2-${collectionId}.json`, `art-${collectionId}.json`]) {
+    const older = Bun.file(join(CACHE_DIR, name));
+    if (await older.exists()) {
+      settled.catch(() => {});
+      return (await older.json()) as Artwork[];
+    }
+  }
+  return settled;
 }
 
 const loading = new Map<string, Promise<Artwork[]>>();
 
 async function gather(collectionId: string): Promise<Artwork[]> {
   const collection = COLLECTIONS[collectionId]!;
-  const file = Bun.file(join(CACHE_DIR, `art-${collectionId}.json`));
+  const file = Bun.file(join(CACHE_DIR, `art-v2-${collectionId}.json`));
   const works: Artwork[] = [];
   const find = collection.from === "chicago" ? chicagoWorksBy : worksBy;
   for (const artist of collection.artists) works.push(...(await find(artist, collection.perArtist, collection.kinds)));

@@ -14,6 +14,7 @@
     artist: string;
     date: string;
     image: string;
+    ratio?: number;
   }
 
   let { now, context }: StandbyProps = $props();
@@ -52,7 +53,11 @@
   const asked = new URLSearchParams(location.search).get("art");
   let collection = $derived(asked ?? context.art ?? board.layout?.standby.art ?? "vangogh");
   const works = remote<Artwork[]>(() => `/api/art?collection=${encodeURIComponent(collection)}`, () => collection, 6 * 3600_000);
-  let list = $derived(Array.isArray(works.data) ? works.data.filter((w) => !rejected.has(w.image)) : []);
+  // "Wide ones only" leaves out paintings much narrower than a screen, which a frame at
+  // the screen's edge can only show with deep mats or a heavy crop. One whose size the
+  // museum does not record is kept.
+  const fitsShape = (w: Artwork) => o.shapes !== "wide" || w.ratio === undefined || w.ratio >= 1.3;
+  let list = $derived(Array.isArray(works.data) ? works.data.filter((w) => !rejected.has(w.image) && fitsShape(w)) : []);
   let work = $derived(list.length ? list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);
   // The picture as hung: with any frame the museum photographed round it cut away.
   let hung = $state<{ of: string; src: string } | null>(null);
@@ -76,7 +81,7 @@
   });
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:whole={bezel && o.fit !== "crop"} style:--ar={ratio} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background-color={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:whole={bezel && o.fit !== "crop"} style:--grow={o.fit === "whole" ? 1 : 1.3} style:--ar={ratio} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background-color={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
@@ -516,18 +521,19 @@
     width: auto;
     height: auto;
   }
+  /* "Trimmed a little" lets the window be up to --grow times wider (or taller) than the
+     painting, losing a little of it to bring the mat nearer to even; "whole" allows none. */
   .bezel.whole:not(.full) .mat {
-    width: min(100cqw, calc(100cqh * var(--ar)));
-    height: auto;
-    aspect-ratio: var(--ar);
+    width: min(100cqw, calc(100cqh * var(--ar) * var(--grow)));
+    height: min(100cqh, calc(100cqw * var(--grow) / var(--ar)));
   }
   /* ...and labels that float keep to the painting, wherever its window has come to lie. */
   .sb.bezel.whole.floats:not(.full) .foot {
     --pad: calc(var(--edge) + var(--rimw));
     --room-w: calc(100cqw - 2 * var(--pad));
     --room-h: calc(100cqh - 2 * var(--pad));
-    --pic-w: min(var(--room-w), calc(var(--room-h) * var(--ar)));
-    --pic-h: min(var(--room-h), calc(var(--room-w) / var(--ar)));
+    --pic-w: min(var(--room-w), calc(var(--room-h) * var(--ar) * var(--grow)));
+    --pic-h: min(var(--room-h), calc(var(--room-w) * var(--grow) / var(--ar)));
     left: calc(50% - var(--pic-w) / 2 + 2.5cqh);
     right: calc(50% - var(--pic-w) / 2 + 2.5cqh);
     bottom: calc(var(--pad) + (var(--room-h) - var(--pic-h)) / 2 + 2.5cqh);
