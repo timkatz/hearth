@@ -76,7 +76,7 @@
   });
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:over-light={o.labelstyle === "light"} class:over-card={o.labelstyle === "card"} class:over-plain={o.labelstyle === "plain"} style:--label-zoom={({ small: 0.8, medium: 1, large: 1.3, "extra-large": 1.65 } as Record<string, number>)[o.labelsize ?? "medium"] ?? 1} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", thin: "2.4cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background-color={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
@@ -376,10 +376,35 @@
     height: 100%;
     object-fit: cover;
     object-position: 50% 40%;
+    box-shadow: none;
+  }
+  /* A mat is board, not paint: it has a faint grain, and falls a little darker toward its
+     edges where the frame shades it. */
+  .sb.bezel:not(.full) {
+    background-image:
+      radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.07) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-blend-mode: normal, multiply;
+  }
+  /* Its window is cut at a slant, which shows the board's pale core as a narrow bevel: the
+     upper face in shade, the lower one catching the light. The picture lies behind the
+     mat, so the mat's shadow falls onto it along the top and the left. */
+  .bezel:not(.full) .mat {
+    position: relative;
+    box-sizing: border-box;
+    border: 0.55cqh solid;
+    border-color: #dedbd3 #fbfaf6 #ffffff #ecebe5;
+    outline: 1px solid rgba(0, 0, 0, 0.14);
+  }
+  .bezel:not(.full) .mat::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.2),
-      0 0 0 0.4cqh rgba(255, 255, 255, 0.5),
-      0 0.3cqh 0.9cqh 0.4cqh rgba(0, 0, 0, 0.2);
+      inset 0 0 0 1px rgba(0, 0, 0, 0.28),
+      inset 0 0.7cqh 1.1cqh -0.2cqh rgba(0, 0, 0, 0.5),
+      inset 0.45cqh 0 0.9cqh -0.3cqh rgba(0, 0, 0, 0.32);
   }
   /* with something written beneath, the bottom of the mat is already deep enough */
   .sb.bezel:not(.full):has(.foot) {

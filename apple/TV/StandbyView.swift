@@ -391,9 +391,14 @@ private struct ArtFace: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: window.width, height: window.height)
                 .clipped()
-                .overlay(Rectangle().strokeBorder(.white.opacity(0.5), lineWidth: 4))
-                .overlay(Rectangle().strokeBorder(.black.opacity(0.2), lineWidth: 1))
-                .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
+                // The picture lies behind the mat: the mat's shadow falls onto it from above...
+                .overlay(Rectangle().stroke(.black.opacity(0.55), lineWidth: 10).blur(radius: 7).offset(x: 3, y: 6).clipped())
+                .overlay(Rectangle().strokeBorder(.black.opacity(0.3), lineWidth: 1))
+                // ...and the slanted cut of its window shows the board's pale core: shaded
+                // above, lit below.
+                .padding(6)
+                .background(LinearGradient(colors: [Color(hex: 0xDEDBD3), Color(hex: 0xF4F2EC), .white], startPoint: .top, endPoint: .bottom))
+                .overlay(Rectangle().strokeBorder(.black.opacity(0.14), lineWidth: 1))
                 .position(x: screen.width / 2, y: edge + window.height / 2)
             if rim > 0 {
                 // black is flat, so it runs into the television's own black surround
