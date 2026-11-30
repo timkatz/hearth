@@ -118,7 +118,7 @@ app.get("/api/art/image", async (c) => {
   } catch {
     return c.text("bad address", 400);
   }
-  if (url.protocol !== "https:" || url.hostname !== "images.metmuseum.org") return c.text("not a museum image", 400);
+  if (url.protocol !== "https:" || !["images.metmuseum.org", "www.artic.edu"].includes(url.hostname)) return c.text("not a museum image", 400);
   const kept = join(cacheDir, "art-images", `${Bun.hash(url.href).toString(36)}.jpg`);
   const file = Bun.file(kept);
   if (!(await file.exists())) {

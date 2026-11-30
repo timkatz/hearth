@@ -12,7 +12,9 @@ export interface Artwork {
   link: string;
 }
 
-export const COLLECTIONS: Record<string, { name: string; artists: string[]; perArtist: number; kinds: RegExp }> = {
+// `from` is the museum asked: The Met by default, or the Art Institute of Chicago ("chicago"),
+// which holds open images of painters The Met does not publish.
+export const COLLECTIONS: Record<string, { name: string; artists: string[]; perArtist: number; kinds: RegExp; from?: "chicago" }> = {
   vangogh: { name: "Van Gogh", artists: ["Vincent van Gogh"], perArtist: 14, kinds: /painting/i },
   renaissance: {
     name: "Renaissance",
@@ -24,10 +26,27 @@ export const COLLECTIONS: Record<string, { name: string; artists: string[]; perA
     name: "Impressionists",
     artists: ["Claude Monet", "Auguste Renoir", "Edgar Degas", "Paul Cézanne", "Camille Pissarro"],
     perArtist: 4,
-    kinds: /painting/i,
+    kinds: /painting/i, from: "chicago",
   },
   dutch: { name: "Dutch masters", artists: ["Johannes Vermeer", "Rembrandt", "Frans Hals", "Jacob van Ruisdael"], perArtist: 4, kinds: /painting/i },
   japan: { name: "Japanese prints", artists: ["Katsushika Hokusai", "Utagawa Hiroshige"], perArtist: 8, kinds: /print/i },
+  monet: { name: "Monet", artists: ["Claude Monet"], perArtist: 14, kinds: /painting/i, from: "chicago" },
+  cezanne: { name: "Cézanne", artists: ["Paul Cézanne"], perArtist: 12, kinds: /painting/i, from: "chicago" },
+  degas: { name: "Degas", artists: ["Edgar Degas"], perArtist: 12, kinds: /painting|pastel/i, from: "chicago" },
+  postimpressionists: {
+    name: "Post-Impressionists",
+    artists: ["Paul Gauguin", "Georges Seurat", "Henri de Toulouse-Lautrec", "Henri Rousseau"],
+    perArtist: 4,
+    kinds: /painting/i, from: "chicago",
+  },
+  turner: { name: "Turner and Constable", artists: ["Joseph Mallord William Turner", "John Constable"], perArtist: 6, kinds: /painting/i, from: "chicago" },
+  american: {
+    name: "American masters",
+    artists: ["John Singer Sargent", "Winslow Homer", "Mary Cassatt", "James McNeill Whistler", "Thomas Cole", "Frederic Edwin Church", "Albert Bierstadt"],
+    perArtist: 3,
+    kinds: /painting/i, from: "chicago",
+  },
+  spanish: { name: "Spanish masters", artists: ["El Greco", "Francisco de Goya", "Diego Velázquez"], perArtist: 5, kinds: /painting/i, from: "chicago" },
 };
 
 const API = "https://collectionapi.metmuseum.org/public/collection/v1";
@@ -67,6 +86,34 @@ async function worksBy(artist: string, limit: number, kinds: RegExp): Promise<Ar
   return works;
 }
 
+/** One artist's open paintings at the Art Institute of Chicago: a single request. */
+async function chicagoWorksBy(artist: string, limit: number, kinds: RegExp): Promise<Artwork[]> {
+  if (Date.now() < refusedUntil) return [];
+  await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+  const fields = "id,title,artist_title,date_display,image_id,artwork_type_title";
+  const response = await fetch(
+    `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(artist)}&query%5Bterm%5D%5Bis_public_domain%5D=true&fields=${fields}&limit=40`,
+    { headers: { "AIC-User-Agent": "hearth-home-dashboard" } },
+  ).catch(() => null);
+  if (response?.status === 403 || response?.status === 429) refusedUntil = Date.now() + COOL_OFF_MS;
+  const found: any[] = response?.ok ? ((await response.json().catch(() => null))?.data ?? []) : [];
+  // Every word of the name must be in the museum's, accents aside ("Hilaire Germain Edgar
+  // Degas" is Edgar Degas; Théodore Rousseau is not Henri), and it must be the artist's own hand.
+  const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = fold(artist).split(/[\s-]+/);
+  const theirs = (name: string) => words.every((word) => fold(name).includes(word)) && !/style of|follower|after |imitator|workshop/i.test(name);
+  return found
+    .filter((o) => o.image_id && theirs(String(o.artist_title)) && kinds.test(String(o.artwork_type_title)))
+    .slice(0, limit)
+    .map((o) => ({
+      title: o.title,
+      artist: o.artist_title,
+      date: o.date_display ?? "",
+      image: `https://www.artic.edu/iiif/2/${o.image_id}/full/1686,/0/default.jpg`,
+      link: `https://www.artic.edu/artworks/${o.id}`,
+    }));
+}
+
 const loaded = new Map<string, Artwork[]>();
 
 /** The works in a collection. Fetched from the museum once, then kept on disk for a week. */
@@ -95,7 +142,8 @@ async function gather(collectionId: string): Promise<Artwork[]> {
   const collection = COLLECTIONS[collectionId]!;
   const file = Bun.file(join(CACHE_DIR, `art-${collectionId}.json`));
   const works: Artwork[] = [];
-  for (const artist of collection.artists) works.push(...(await worksBy(artist, collection.perArtist, collection.kinds)));
+  const find = collection.from === "chicago" ? chicagoWorksBy : worksBy;
+  for (const artist of collection.artists) works.push(...(await find(artist, collection.perArtist, collection.kinds)));
   // Only a complete answer is kept; a refused or partial one is tried again later.
   if (works.length && Date.now() >= refusedUntil) {
     await mkdir(CACHE_DIR, { recursive: true });
