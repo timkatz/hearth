@@ -124,7 +124,16 @@ struct ProfileScreen: View {
     @State private var newPlace = ""
     @State private var note: String?
 
-    static let characters = ["🦊", "🐼", "🦁", "🐯", "🐸", "🐙", "🦄", "🐧", "🦉", "🐶", "🐱", "🐰", "🐻", "🐨", "🐵", "🦖", "🐳", "🦋", "🚀", "🤖", "👾", "🎸", "⚽️", "🌈"]
+    /// Characters for a picture, in sets. They are emoji: nothing is taken from a film's or
+    /// a comic's own artwork.
+    static let characterSets: [(name: String, characters: [String])] = [
+        ("Space", ["🧑‍🚀", "👩‍🚀", "👨‍🚀", "👽", "🛸", "🚀", "🛰️", "🪐", "🌌", "☄️", "🌠", "🌙", "🪨", "🕷️", "🔭", "🧪"]),
+        ("Heroes", ["🦸", "🦸‍♀️", "🦸‍♂️", "🦹", "🦹‍♀️", "🥷", "🕷️", "🕸️", "🛡️", "🔨", "⚡️", "🏹", "🦇", "🐜", "🦝", "🌳", "🐆", "🧲", "💎", "🔥"]),
+        ("Fantasy", ["🧙", "🧙‍♀️", "🧝", "🧝‍♀️", "🧛", "🧜‍♀️", "🧚", "🐉", "🦄", "🧞", "🧟", "👑", "🗡️", "🏰", "🔮", "👻"]),
+        ("Bricks and toys", ["🧱", "🏗️", "🧸", "🪀", "🎲", "🧩", "🚂", "🏎️", "🚓", "🚒", "🚁", "⛵️", "🏴‍☠️", "🤠", "👷", "🧑‍🚒"]),
+        ("Animals", ["🦊", "🐼", "🦁", "🐯", "🐸", "🐙", "🐧", "🦉", "🐶", "🐱", "🐰", "🐻", "🐨", "🐵", "🦖", "🐳", "🦋", "🦈", "🐺", "🦥"]),
+        ("Things", ["🤖", "👾", "🎸", "⚽️", "🏀", "🎮", "🎨", "📚", "🍕", "🌈", "🌻", "⛰️", "🏄", "🎧", "🎹", "☕️"]),
+    ]
 
     var body: some View {
         let people = model.people?.people ?? []
@@ -199,23 +208,37 @@ private struct CharacterPicker: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(190), spacing: 34), count: 8), spacing: 40) {
-                ForEach(ProfileScreen.characters + [""], id: \.self) { character in
-                    Button {
-                        Task {
-                            _ = await model.editPeople(["do": "set-avatar", "person": person.id, "avatar": character])
-                            dismiss()
+            VStack(alignment: .leading, spacing: 30) {
+                ForEach(ProfileScreen.characterSets, id: \.name) { set in
+                    Text(set.name).font(.system(size: 34, weight: .bold))
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(160), spacing: 30), count: 9), alignment: .leading, spacing: 34) {
+                        ForEach(set.characters, id: \.self) { character in
+                            choice(character)
                         }
-                    } label: {
-                        Text(character.isEmpty ? String(person.name.prefix(1)).uppercased() : character)
-                            .font(.system(size: character.isEmpty ? 70 : 96, weight: .bold, design: .rounded))
-                            .frame(width: 190, height: 190)
                     }
-                    .buttonStyle(.card)
+                    .padding(.bottom, 20)
+                    .focusSection()
                 }
+                Text("Or their initial").font(.system(size: 34, weight: .bold))
+                choice("")
+                Text("For a particular character, add a photograph of it from a browser.").font(.system(size: 26)).foregroundStyle(.secondary)
             }
             .padding(60)
         }
         .navigationTitle("\(person.name)'s picture")
+    }
+
+    private func choice(_ character: String) -> some View {
+        Button {
+            Task {
+                _ = await model.editPeople(["do": "set-avatar", "person": person.id, "avatar": character])
+                dismiss()
+            }
+        } label: {
+            Text(character.isEmpty ? String(person.name.prefix(1)).uppercased() : character)
+                .font(.system(size: character.isEmpty ? 60 : 84, weight: .bold, design: .rounded))
+                .frame(width: 160, height: 160)
+        }
+        .buttonStyle(.card)
     }
 }

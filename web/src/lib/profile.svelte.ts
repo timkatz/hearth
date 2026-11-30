@@ -94,8 +94,17 @@ export async function editPeople(action: Record<string, unknown>): Promise<strin
   return result?.ok ? null : result?.error === "locked" ? "That profile is locked. Unlock it first." : (result?.error ?? "That didn't work.");
 }
 
-/** Characters a person can have for their picture. */
-export const CHARACTERS = ["🦊", "🐼", "🦁", "🐯", "🐸", "🐙", "🦄", "🐧", "🦉", "🐶", "🐱", "🐰", "🐻", "🐨", "🐵", "🦖", "🐳", "🦋", "🚀", "🤖", "👾", "🎸", "⚽️", "🌈"];
+/** Characters a person can have for their picture, in sets. They are emoji: nothing here
+ *  is taken from a film's or a comic's own artwork. A particular character can be had by
+ *  uploading a picture of it. */
+export const CHARACTER_SETS: { name: string; characters: string[] }[] = [
+  { name: "Space", characters: ["🧑‍🚀", "👩‍🚀", "👨‍🚀", "👽", "🛸", "🚀", "🛰️", "🪐", "🌌", "☄️", "🌠", "🌙", "🪨", "🕷️", "🔭", "🧪"] },
+  { name: "Heroes", characters: ["🦸", "🦸‍♀️", "🦸‍♂️", "🦹", "🦹‍♀️", "🥷", "🕷️", "🕸️", "🛡️", "🔨", "⚡️", "🏹", "🦇", "🐜", "🦝", "🌳", "🐆", "🧲", "💎", "🔥"] },
+  { name: "Fantasy", characters: ["🧙", "🧙‍♀️", "🧝", "🧝‍♀️", "🧛", "🧜‍♀️", "🧚", "🐉", "🦄", "🧞", "🧟", "👑", "🗡️", "🏰", "🔮", "👻"] },
+  { name: "Bricks and toys", characters: ["🧱", "🏗️", "🧸", "🪀", "🎲", "🧩", "🚂", "🏎️", "🚓", "🚒", "🚁", "⛵️", "🏴‍☠️", "🤠", "👷", "🧑‍🚒"] },
+  { name: "Animals", characters: ["🦊", "🐼", "🦁", "🐯", "🐸", "🐙", "🐧", "🦉", "🐶", "🐱", "🐰", "🐻", "🐨", "🐵", "🦖", "🐳", "🦋", "🦈", "🐺", "🦥"] },
+  { name: "Things", characters: ["🤖", "👾", "🎸", "⚽️", "🏀", "🎮", "🎨", "📚", "🍕", "🌈", "🌻", "⛰️", "🏄", "🎧", "🎹", "☕️"] },
+];
 
 /** Use a photograph as a person's picture. Returns an error to show, or null. */
 export async function uploadPhoto(person: string, file: File): Promise<string | null> {

@@ -4,7 +4,7 @@
   import { loadBoard } from "../lib/board.svelte";
   import Avatar from "../lib/Avatar.svelte";
   import PhotoCrop from "./PhotoCrop.svelte";
-  import { CHARACTERS, editPeople, profile, uploadPhoto } from "../lib/profile.svelte";
+  import { CHARACTER_SETS, editPeople, profile, uploadPhoto } from "../lib/profile.svelte";
 
   let me = $derived(profile.known?.people.find((p) => p.id === profile.person));
   let places = $derived(profile.known?.places ?? []);
@@ -62,12 +62,18 @@
       <PhotoCrop file={chosen} onuse={usePhoto} oncancel={() => (chosen = null)} />
     {/if}
     {#if choosingPicture}
+      {#each CHARACTER_SETS as set (set.name)}
+        <span class="set">{set.name}</span>
+        <div class="characters">
+          {#each set.characters as character (character)}
+            <button aria-pressed={!me.photo && me.avatar === character} aria-label={character} onclick={() => act({ do: "set-avatar", person: me!.id, avatar: character })}>{character}</button>
+          {/each}
+        </div>
+      {/each}
       <div class="characters">
-        {#each CHARACTERS as character (character)}
-          <button aria-pressed={!me.photo && me.avatar === character} onclick={() => act({ do: "set-avatar", person: me!.id, avatar: character })}>{character}</button>
-        {/each}
         <button class="none" aria-pressed={!me.photo && !me.avatar} onclick={() => act({ do: "set-avatar", person: me!.id, avatar: "" })}>{me.name.slice(0, 1).toUpperCase()}</button>
       </div>
+      <p class="about">For a particular character, use a photo: any picture you have of it works.</p>
     {/if}
     <form class="row" onsubmit={(event) => { event.preventDefault(); void savePin(); }}>
       <input type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder={me.locked ? "A new PIN, or leave empty to remove it" : "Set a PIN (4 to 8 digits)"} bind:value={pin} aria-label="PIN" />
@@ -171,5 +177,16 @@
   }
   .characters button[aria-pressed="true"] {
     box-shadow: 0 0 0 2.5px var(--accent, #0a84ff);
+  }
+  .set {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--label-2, rgba(255, 255, 255, 0.6));
+    margin-bottom: -0.35rem;
+  }
+  .about {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--label-2, rgba(255, 255, 255, 0.6));
   }
 </style>
