@@ -48,8 +48,14 @@ export const ENERGY_STYLES = [
 
 /** The looks a kind of widget can take; the first is its default. */
 export function stylesOf(type: Widget["type"]): { id: string; name: string }[] {
-  return type === "clock" ? CLOCK_STYLES : type === "energy" ? ENERGY_STYLES : [];
+  return type === "clock" ? CLOCK_STYLES : type === "energy" ? ENERGY_STYLES : type === "climate" ? CLIMATE_STYLES : [];
 }
+
+export const CLIMATE_STYLES = [
+  { id: "reading", name: "Reading" },
+  { id: "dial", name: "Dial" },
+  { id: "both", name: "Set and inside" },
+];
 
 export const CLOCK_STYLES = [
   { id: "analog", name: "Analog" },

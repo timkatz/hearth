@@ -24,10 +24,16 @@
   // so the number of rows it used is read back from the grid.
   let grid = $state<HTMLElement>();
   let rowsUsed = $state(0);
+  let fit = $state(1);
   function countRows() {
     if (!grid) return;
     const tracks = getComputedStyle(grid).gridTemplateRows;
     rowsUsed = tracks === "none" ? 0 : tracks.split(" ").length;
+    // Tiles are drawn for rows of a comfortable height. When more rows than that must share
+    // the screen, each tile's contents are scaled down to suit rather than cut off.
+    const row = parseFloat(tracks);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    fit = Number.isFinite(row) && row > 0 ? Math.min(1, Math.max(0.5, row / (7 * rem))) : 1;
   }
   $effect(() => {
     // re-count whenever what is on the face, or how wide the grid is, changes
@@ -173,7 +179,7 @@
     onpointermove={released}
     oncontextmenu={(event) => event.preventDefault()}
   >
-    <main bind:this={grid} style:--columns={face.columns} style:--rows={Math.max(face.rows, rowsUsed)}>
+    <main bind:this={grid} style:--columns={face.columns} style:--rows={Math.max(face.rows, rowsUsed)} style:--fit={fit}>
       {#each face.widgets as widget (widget.id)}
         {@const Tile = widgets[widget.type]}
         <div
@@ -284,6 +290,11 @@
   .inner {
     width: 100%;
     height: 100%;
+    /* a tile measures itself against its own cell, not the screen */
+    container-type: size;
+  }
+  .inner > :global(*) {
+    zoom: var(--fit, 1);
   }
 
   /* Room under the grid while editing, so the bottom row can scroll clear of the edit bar. */

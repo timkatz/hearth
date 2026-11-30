@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The standby faces the TV can draw. The ids are the web app's, so the choice is shared.
 enum StandbyFace: String, CaseIterable {
-    case digital, numerals, art, landscape, weather, flip, words, stacked, day, rings, world, neon, float, night
+    case digital, numerals, complications, widgets, glance, art, landscape, weather, calendar, solar, duo, tall, flip, words, stacked, day, rings, world, neon, aurora, float, night
 
     var title: String {
         switch self {
@@ -20,6 +20,14 @@ enum StandbyFace: String, CaseIterable {
         case .neon: return "Neon"
         case .float: return "Float"
         case .night: return "Night"
+        case .complications: return "Complications"
+        case .widgets: return "Widgets"
+        case .glance: return "Glance"
+        case .calendar: return "Calendar"
+        case .solar: return "Solar"
+        case .duo: return "Duo"
+        case .tall: return "Tall"
+        case .aurora: return "Aurora"
         }
     }
 
@@ -38,33 +46,40 @@ struct StandbyView: View {
     @FocusState private var hasFocus: Bool
     @State private var showingOptions = false
     @State private var artStep = 0
+    @State private var named: String?
 
     var body: some View {
         let face = StandbyFace.resolve(model.standbyOverride ?? layout.standby.active)
         TimelineView(.periodic(from: .now, by: 1)) { moment in
-            ZStack {
-                let tint = Tint.named(layout.faces.first?.tint ?? "periwinkle")
-                let hour24 = layout.clock24 ?? false
-                switch face {
-                case .digital: DigitalFace(date: moment.date, layout: layout)
-                case .numerals: AnalogFace(date: moment.date, tint: tint)
-                case .art: ArtFace(date: moment.date, layout: layout, step: artStep)
-                case .night: NightFace(date: moment.date, hour24: hour24)
-                case .landscape: LandscapeFace(date: moment.date, hour24: hour24)
-                case .weather: WeatherFace(date: moment.date, layout: layout)
-                case .flip: FlipFace(date: moment.date, hour24: hour24)
-                case .words: WordsFace(date: moment.date, tint: tint)
-                case .stacked: StackedFace(date: moment.date, tint: tint, hour24: hour24)
-                case .day: DayFace(date: moment.date, hour24: hour24)
-                case .rings: RingsFace(date: moment.date, hour24: hour24)
-                case .world: WorldFace(date: moment.date, tint: tint, hour24: hour24)
-                case .neon: NeonFace(date: moment.date, tint: tint, hour24: hour24)
-                case .float: FloatFace(date: moment.date, tint: tint, hour24: hour24)
-                }
-            }
+            FaceStage(face: face, date: moment.date, layout: layout, artStep: artStep)
+            .id(face)
+            .transition(.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black)
             .ignoresSafeArea()
+            .animation(.easeInOut(duration: 0.5), value: face)
+            .overlay(alignment: .top) {
+                // The face's name, for a moment after changing to it.
+                if let named {
+                    Text(named)
+                        .font(.system(size: 30, weight: .semibold))
+                        .padding(.horizontal, 30)
+                        .padding(.vertical, 14)
+                        .background(.black.opacity(0.55), in: Capsule())
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
+                        .padding(.top, 50)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+        }
+        // While standby shows, tvOS neither starts its own screen saver nor sleeps: the
+        // screen stays a clock or a painting, like a picture-frame television.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .task(id: named) {
+            guard named != nil else { return }
+            try? await Task.sleep(for: .seconds(1.8))
+            withAnimation(.easeOut(duration: 0.4)) { named = nil }
         }
         .focusable()
         .focused($hasFocus)
@@ -92,12 +107,72 @@ struct StandbyView: View {
         let faces = StandbyFace.allCases
         let index = faces.firstIndex(of: face) ?? 0
         let next = faces[(index + step + faces.count) % faces.count]
+        withAnimation(.easeOut(duration: 0.25)) { named = next.title }
         model.editStandby { $0["active"] = next.rawValue }
     }
 }
 
+/// One face, drawn for a moment in time: the whole of what standby shows.
+struct FaceStage: View {
+    let face: StandbyFace
+    let date: Date
+    let layout: BoardLayout
+    var artStep = 0
+
+    var body: some View {
+        ZStack {
+            let tint = Tint.named(layout.faces.first?.tint ?? "periwinkle")
+            let hour24 = layout.clock24 ?? false
+            switch face {
+            case .digital: DigitalFace(date: date, layout: layout)
+            case .numerals: AnalogFace(date: date, tint: tint)
+            case .art: ArtFace(date: date, layout: layout, step: artStep)
+            case .night: NightFace(date: date, hour24: hour24)
+            case .landscape: LandscapeFace(date: date, hour24: hour24)
+            case .weather: WeatherFace(date: date, layout: layout)
+            case .flip: FlipFace(date: date, hour24: hour24)
+            case .words: WordsFace(date: date, tint: tint)
+            case .stacked: StackedFace(date: date, tint: tint, hour24: hour24)
+            case .day: DayFace(date: date, hour24: hour24)
+            case .rings: RingsFace(date: date, hour24: hour24)
+            case .world: WorldFace(date: date, tint: tint, hour24: hour24)
+            case .neon: NeonFace(date: date, tint: tint, hour24: hour24)
+            case .float: FloatFace(date: date, tint: tint, hour24: hour24)
+            case .complications: ComplicationsFace(date: date, layout: layout, tint: tint)
+            case .widgets: WidgetsFace(date: date, layout: layout, tint: tint)
+            case .glance: GlanceFace(date: date, layout: layout, tint: tint)
+            case .calendar: CalendarFace(date: date, layout: layout, tint: tint)
+            case .solar: SolarFace(date: date, layout: layout)
+            case .duo: DuoFace(date: date, layout: layout, tint: tint)
+            case .tall: TallFace(date: date, layout: layout, tint: tint)
+            case .aurora: AuroraFace(date: date, tint: tint, hour24: hour24)
+            }
+        }
+    }
+}
+
+/// A face drawn at screen size and scaled down, live: what choosing it will give.
+struct FacePreview: View {
+    let face: StandbyFace
+    let layout: BoardLayout
+    let width: CGFloat
+
+    var body: some View {
+        let scale = width / 1920
+        TimelineView(.periodic(from: .now, by: 1)) { moment in
+            FaceStage(face: face, date: moment.date, layout: layout)
+                .frame(width: 1920, height: 1080)
+                .background(Color.black)
+                .clipped()
+        }
+        .scaleEffect(scale, anchor: .topLeading)
+        .frame(width: width, height: 1080 * scale, alignment: .topLeading)
+        .clipped()
+    }
+}
+
 /// Shifts its content a little each minute so nothing burns into the panel.
-private struct Drift: ViewModifier {
+struct Drift: ViewModifier {
     let date: Date
 
     func body(content: Content) -> some View {
@@ -228,13 +303,21 @@ private struct ArtFace: View {
                             .frame(width: screen.size.width, height: screen.size.height)
                             .clipped()
                     } else {
-                        // The same picture, blurred, fills the wall behind it.
-                        Image(uiImage: picture).resizable().aspectRatio(contentMode: .fill)
-                            .frame(width: screen.size.width, height: screen.size.height)
-                            .clipped()
-                            .blur(radius: 70)
-                            .overlay(Color.black.opacity(0.55))
-                            .clipped()
+                        switch options["wall"] ?? "picture" {
+                        case "mat": matColor
+                        case "dark": LinearGradient(colors: [Color(hex: 0x35322E), Color(hex: 0x1B1917)], startPoint: .top, endPoint: .bottom)
+                        case "light": LinearGradient(colors: [Color(hex: 0xEDE8DF), Color(hex: 0xD8D2C6)], startPoint: .top, endPoint: .bottom)
+                        case "color": LinearGradient(colors: [tint.light, tint.deep], startPoint: .top, endPoint: .bottom)
+                        case "black": Color.black
+                        default:
+                            // The same picture, blurred, fills the wall behind it.
+                            Image(uiImage: picture).resizable().aspectRatio(contentMode: .fill)
+                                .frame(width: screen.size.width, height: screen.size.height)
+                                .clipped()
+                                .blur(radius: 70)
+                                .overlay(Color.black.opacity(0.55))
+                                .clipped()
+                        }
                         framed(picture, in: screen.size)
                     }
                 } else {
@@ -242,7 +325,7 @@ private struct ArtFace: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 HStack(alignment: .bottom) {
-                    if let work {
+                    if let work, options["label"] != "hidden" {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(work.title).font(.system(size: 34, weight: .bold)).lineLimit(2)
                             Text(work.artist + (work.date.isEmpty ? "" : ", \(work.date)")).font(.system(size: 27)).opacity(0.85)
@@ -252,12 +335,15 @@ private struct ArtFace: View {
                         .background(.black.opacity(full ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                     Spacer(minLength: 40)
+                    if options["corner"] != "nothing" {
                     Text(Format.time(date, hour24: layout.clock24 ?? false))
                         .font(.system(size: 66, weight: .bold, design: .rounded))
                         .padding(.horizontal, 26)
                         .padding(.vertical, 10)
                         .background(.black.opacity(full ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    }
                 }
+                .foregroundStyle(lightWall && !full ? Color(hex: 0x1D1B18) : .white)
                 .padding(.horizontal, 70)
                 .padding(.bottom, 46)
             }
@@ -276,16 +362,48 @@ private struct ArtFace: View {
 
     /// The picture at the largest size the wall allows, by its own proportions, in its frame.
     private func framed(_ picture: UIImage, in screen: CGSize) -> some View {
-        let room = CGSize(width: screen.width - 240 - frameWidth * 2, height: screen.height - 250 - frameWidth * 2)
+        let bare = options["label"] == "hidden" && options["corner"] == "nothing" // nothing under the picture
+        let below: CGFloat = bare ? 0 : 170
+        let room = CGSize(width: screen.width - 240 - (frameWidth + matWidth) * 2, height: screen.height - 80 - below - (frameWidth + matWidth) * 2)
         let ratio = picture.size.width / max(1, picture.size.height)
         let width = min(room.width, room.height * ratio)
         return Image(uiImage: picture)
             .resizable()
             .frame(width: width, height: width / ratio)
+            .overlay(Rectangle().strokeBorder(.black.opacity(matWidth > 0 ? 0.25 : 0), lineWidth: 2)) // the mat's cut edge
+            .padding(matWidth)
+            .background(matColor)
             .padding(frameWidth)
             .background(frameFill)
-            .shadow(color: .black.opacity(0.6), radius: 40, y: 24)
-            .position(x: screen.width / 2, y: (screen.height - 170) / 2 + 20)
+            .shadow(color: .black.opacity(frameWidth > 0 || options["wall"] != "mat" ? (lightWall ? 0.3 : 0.6) : 0), radius: 40, y: 24)
+            .position(x: screen.width / 2, y: (screen.height - below) / 2 + (bare ? 0 : 20))
+    }
+
+    private var tint: Tint { Tint.named(layout.faces.first?.tint ?? "periwinkle") }
+    private var matWidth: CGFloat {
+        switch options["mat"] {
+        case "narrow": return 28
+        case "medium": return 56
+        case "wide": return 100
+        default: return 0
+        }
+    }
+    private var matColor: Color {
+        switch options["matcolor"] {
+        case "cream": return Color(hex: 0xEFE6D2)
+        case "stone": return Color(hex: 0xB9B4AA)
+        case "charcoal": return Color(hex: 0x3A3A3D)
+        case "black": return Color(hex: 0x111113)
+        default: return Color(hex: 0xF8F7F3)
+        }
+    }
+    /// Whether the wall is pale, so what is written on it must be dark.
+    private var lightWall: Bool {
+        switch options["wall"] {
+        case "light": return true
+        case "mat": return !["charcoal", "black"].contains(options["matcolor"] ?? "white")
+        default: return false
+        }
     }
 
     private var frameWidth: CGFloat {

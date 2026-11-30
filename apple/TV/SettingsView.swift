@@ -23,25 +23,13 @@ struct SettingsView: View {
                         } label: {
                             LabeledContent("Color and pattern", value: "\(face.tint.capitalized) · \(Self.patterns.first { $0.id == face.pattern }?.name ?? face.pattern.capitalized)")
                         }
-                        Picker("Glass", selection: faceValue(face.glass, "glass")) {
-                            Text("Clear").tag("clear")
-                            Text("Standard").tag("standard")
-                            Text("Frosted").tag("frosted")
-                            Text("Dark").tag("dark")
-                        }
+                        Choice("Glass", selection: faceValue(face.glass, "glass"), options: [("clear", "Clear")] + [("standard", "Standard")] + [("frosted", "Frosted")] + [("dark", "Dark")])
                     }
                     Section("Home screen") {
                         NavigationLink("Tiles") { TilesEditor() }
-                        Picker("Tiles across", selection: faceNumber(face.columns, "columns")) {
-                            ForEach(4...8, id: \.self) { Text("\($0)").tag($0) }
-                        }
-                        Picker("Rows on screen", selection: faceNumber(face.rows, "rows")) {
-                            ForEach(2...6, id: \.self) { Text("\($0)").tag($0) }
-                        }
-                        Picker("Clock", selection: Binding(get: { model.layout?.clock24 ?? false }, set: { value in model.edit { $0["clock24"] = value } })) {
-                            Text("12-hour").tag(false)
-                            Text("24-hour").tag(true)
-                        }
+                        Choice("Tiles across", selection: faceNumber(face.columns, "columns"), options: (4...8).map { ($0, "\($0)") })
+                        Choice("Rows on screen", selection: faceNumber(face.rows, "rows"), options: (2...6).map { ($0, "\($0)") })
+                        Choice("Clock", selection: Binding(get: { model.layout?.clock24 ?? false }, set: { value in model.edit { $0["clock24"] = value } }), options: [(false, "12-hour")] + [(true, "24-hour")])
                     }
                 }
                 Section("Standby") {
@@ -60,7 +48,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            .pickerStyle(.navigationLink)
             .navigationTitle("Settings")
         }
         .presentationBackground { SettingsBackdrop() }
@@ -146,37 +133,46 @@ struct StandbyOptions: View {
 
     var body: some View {
         let standby = model.layout?.standby
+        let face = StandbyFace.resolve(standby?.active)
+        HStack(alignment: .top, spacing: 60) {
+            // The face as it will look, live, changing as the choices are made.
+            VStack(alignment: .leading, spacing: 22) {
+                if let layout = model.layout {
+                    FacePreview(face: face, layout: layout, width: 900)
+                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.25), lineWidth: 2))
+                        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+                }
+                Text(face.title).font(.system(size: 44, weight: .bold))
+                Text("In standby, left and right change the face. Hold to come back here.")
+                    .font(.system(size: 26)).foregroundStyle(.secondary)
+            }
+            .frame(width: 900, alignment: .leading)
+            .padding(.top, 20)
         List {
-            Picker("Starts after", selection: Binding(get: { standby?.idleSeconds ?? 0 }, set: { value in model.editStandby { $0["idleSeconds"] = value } })) {
-                Text("Never").tag(0)
-                Text("30 seconds").tag(30)
-                Text("1 minute").tag(60)
-                Text("5 minutes").tag(300)
-                Text("15 minutes").tag(900)
+            NavigationLink {
+                FaceGallery()
+            } label: {
+                LabeledContent("Face", value: face.title)
             }
-            Picker("Face", selection: Binding(get: { StandbyFace.resolve(standby?.active).rawValue }, set: { value in model.editStandby { $0["active"] = value } })) {
-                ForEach(StandbyFace.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
-            }
+
+            Choice("Starts after", selection: Binding(get: { standby?.idleSeconds ?? 0 }, set: { value in model.editStandby { $0["idleSeconds"] = value } }), options: [(0, "Never")] + [(30, "30 seconds")] + [(60, "1 minute")] + [(300, "5 minutes")] + [(900, "15 minutes")])
+            if face == .art {
             Section("Art face") {
-                Picker("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } })) {
-                    ForEach(collections) { Text($0.name).tag($0.id) }
-                }
-                Picker("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large")) {
-                    Text("Full screen").tag("full-screen")
-                    Text("Framed").tag("large")
-                }
-                Picker("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none")) {
-                    ForEach(["none", "black", "white", "oak", "walnut", "gold"], id: \.self) { Text($0.capitalized).tag($0) }
-                }
-                Picker("New painting every", selection: artOption("every", standby?.faces["art"]?.options?["every"] ?? "3-min")) {
-                    Text("1 minute").tag("1-min")
-                    Text("3 minutes").tag("3-min")
-                    Text("10 minutes").tag("10-min")
-                    Text("1 hour").tag("1-hour")
-                }
+                Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } }), options: (collections).map { ($0.id, $0.name) })
+                Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("large", "Framed")])
+                Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) })
+                Choice("Mat", selection: artOption("mat", standby?.faces["art"]?.options?["mat"] ?? "none"), options: (["none", "narrow", "medium", "wide"]).map { ($0, $0.capitalized) })
+                Choice("Mat color", selection: artOption("matcolor", standby?.faces["art"]?.options?["matcolor"] ?? "white"), options: (["white", "cream", "stone", "charcoal", "black"]).map { ($0, $0.capitalized) })
+                Choice("Wall", selection: artOption("wall", standby?.faces["art"]?.options?["wall"] ?? "picture"), options: [("picture", "The picture, blurred")] + [("mat", "The mat, to the edges")] + (["dark", "light", "color", "black"]).map { ($0, $0.capitalized) })
+                Choice("Label", selection: artOption("label", standby?.faces["art"]?.options?["label"] ?? "title-and-painter"), options: [("title-and-painter", "Title and painter")] + [("hidden", "Hidden")])
+                Choice("Clock", selection: artOption("corner", (standby?.faces["art"]?.options?["corner"] ?? "clock") == "nothing" ? "nothing" : "clock"), options: [("clock", "Shown")] + [("nothing", "Hidden")])
+                Choice("New painting every", selection: artOption("every", standby?.faces["art"]?.options?["every"] ?? "3-min"), options: [("1-min", "1 minute")] + [("3-min", "3 minutes")] + [("10-min", "10 minutes")] + [("1-hour", "1 hour")])
+            }
             }
         }
-        .pickerStyle(.navigationLink)
+        }
+        .padding(.horizontal, 60)
         .navigationTitle("Standby")
         .task {
             if let api = model.api { collections = (try? await api.artCollections()) ?? [] }
@@ -269,9 +265,7 @@ struct TileEditor: View {
                 let widget = widgets[index]
                 let domain = TilesEditor.kinds.first { $0.type == widget.type }?.domain
                 if let domain {
-                    Picker("Shows", selection: Binding(get: { widget.entity ?? "" }, set: { value in change { $0["entity"] = value } })) {
-                        ForEach(entities.filter { $0.id.hasPrefix(domain + ".") }) { Text($0.name).tag($0.id) }
-                    }
+                    Choice("Shows", selection: Binding(get: { widget.entity ?? "" }, set: { value in change { $0["entity"] = value } }), options: (entities.filter { $0.id.hasPrefix(domain + ".") }).map { ($0.id, $0.name) })
                 }
                 TextField("Name (leave empty for its own)", text: $name)
                     .onSubmit {
@@ -281,24 +275,12 @@ struct TileEditor: View {
                         }
                     }
                     .onAppear { name = widget.name ?? "" }
-                Picker("Size", selection: Binding(get: { "\(widget.w)x\(widget.h)" }, set: { value in
+                Choice("Size", selection: Binding(get: { "\(widget.w)x\(widget.h)" }, set: { value in
                     let parts = value.split(separator: "x").compactMap { Int($0) }
                     if parts.count == 2 { change { $0["w"] = parts[0]; $0["h"] = parts[1] } }
-                })) {
-                    Text("Small").tag("1x1")
-                    Text("Wide").tag("2x1")
-                    Text("Tall").tag("1x2")
-                    Text("Large").tag("2x2")
-                    Text("Extra wide").tag("3x1")
-                    Text("Extra large").tag("3x2")
-                }
+                }), options: [("1x1", "Small")] + [("2x1", "Wide")] + [("1x2", "Tall")] + [("2x2", "Large")] + [("3x1", "Extra wide")] + [("3x2", "Extra large")])
                 if widget.type == "clock" {
-                    Picker("Style", selection: Binding(get: { widget.style ?? "analog" }, set: { value in change { $0["style"] = value } })) {
-                        Text("Analog").tag("analog")
-                        Text("Numerals").tag("numerals")
-                        Text("Digital").tag("digital")
-                        Text("Date").tag("date")
-                    }
+                    Choice("Style", selection: Binding(get: { widget.style ?? "analog" }, set: { value in change { $0["style"] = value } }), options: [("analog", "Analog")] + [("numerals", "Numerals")] + [("digital", "Digital")] + [("date", "Date")])
                 }
                 Section("Position") {
                     Button("Move earlier") { move(by: -1) }.disabled(index == 0)
@@ -312,7 +294,6 @@ struct TileEditor: View {
                 }
             }
         }
-        .pickerStyle(.navigationLink)
         .navigationTitle("Tile")
     }
 
@@ -329,5 +310,89 @@ struct TileEditor: View {
             guard list.indices.contains(target) else { return }
             list.swapAt(index, target)
         }
+    }
+}
+
+/// One setting with a short list of answers. It opens the list on its own screen and marks
+/// the current answer.
+struct Choice<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+
+    init(_ title: String, selection: Binding<Value>, options: [(Value, String)]) {
+        self.title = title
+        _selection = selection
+        self.options = options
+    }
+
+    var body: some View {
+        NavigationLink {
+            ChoiceList(title: title, selection: $selection, options: options)
+        } label: {
+            LabeledContent(title, value: options.first { $0.0 == selection }?.1 ?? "")
+        }
+    }
+}
+
+private struct ChoiceList<Value: Hashable>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    @Binding var selection: Value
+    let options: [(Value, String)]
+
+    var body: some View {
+        List {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                Button {
+                    selection = option.0
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text(option.1)
+                        Spacer()
+                        if option.0 == selection { Image(systemName: "checkmark").fontWeight(.bold) }
+                    }
+                }
+            }
+        }
+        .navigationTitle(title)
+    }
+}
+
+/// Every standby face, drawn live and small, to choose between.
+struct FaceGallery: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            if let layout = model.layout {
+                let current = StandbyFace.resolve(layout.standby.active)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(400), spacing: 44), count: 4), spacing: 76) {
+                    ForEach(StandbyFace.allCases, id: \.self) { face in
+                        Button {
+                            model.editStandby { $0["active"] = face.rawValue }
+                            dismiss()
+                        } label: {
+                            FacePreview(face: face, layout: layout, width: 400)
+                                .overlay(alignment: .topTrailing) {
+                                    if face == current {
+                                        Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(.white, .blue).padding(10)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.card)
+                        .overlay(alignment: .bottom) {
+                            Text(face.title).font(.system(size: 26, weight: .semibold)).offset(y: 48).allowsHitTesting(false)
+                        }
+                    }
+                }
+                .padding(.horizontal, 80)
+                .padding(.top, 40)
+                .padding(.bottom, 100)
+            }
+        }
+        .navigationTitle("Standby face")
     }
 }

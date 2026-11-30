@@ -281,7 +281,7 @@
    "id": "sensor.solar_power",
    "state": "3.2",
    "name": "Solar power",
-   "attributes": {}
+   "attributes": {"unit_of_measurement": "kW"}
   },
   {
    "id": "sun.sun",

@@ -137,9 +137,25 @@
     </div>
   {:else if widget?.type === "climate" && entity}
     <div class="stepper">
+      {#if target !== undefined}
       <button aria-label="Lower temperature" disabled={target === undefined} onclick={() => target !== undefined && call("set_temperature", { temperature: target - 1 })}><Icon name="minus" size="1.6rem" /></button>
       <span class="big">{target === undefined ? "--" : Math.round(target)}°</span>
       <button aria-label="Raise temperature" disabled={target === undefined} onclick={() => target !== undefined && call("set_temperature", { temperature: target + 1 })}><Icon name="plus" size="1.6rem" /></button>
+      {:else}
+        <!-- No single temperature to aim for: the thermostat is off, or is holding a range. -->
+        {@const low = num(entity?.attributes.target_temp_low)}
+        {@const high = num(entity?.attributes.target_temp_high)}
+        {@const inside = num(entity?.attributes.current_temperature)}
+        <span class="resting">
+          {#if low !== undefined && high !== undefined}
+            <span class="big">{Math.round(low)}°–{Math.round(high)}°</span>
+            <span class="note">Keeping between these</span>
+          {:else}
+            <span class="big">{inside === undefined ? "Off" : `${Math.round(inside)}°`}</span>
+            <span class="note">{entity?.state === "off" ? "Off. Choose Heat or Cool to set a temperature." : "No temperature set"}</span>
+          {/if}
+        </span>
+      {/if}
     </div>
     {#if modes.length}
       <div class="row wrap">
@@ -613,5 +629,15 @@
   .check.done span {
     opacity: 0.55;
     text-decoration: line-through;
+  }
+  .resting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .resting .note {
+    font-size: 0.95rem;
+    color: var(--label-2);
   }
 </style>

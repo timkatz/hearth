@@ -121,4 +121,43 @@ final class RemoteTests: XCTestCase {
         sleep(1)
         shot("m6-set-down")
     }
+
+    /// Every screen Settings leads to.
+    @MainActor
+    func testSettingsScreens() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo"]
+        app.launch()
+        sleep(6)
+        press(.up)
+        press(.right, 3)
+        press(.select)
+        sleep(2)
+        press(.down, 2) // Tiles
+        shot("s1-on-tiles")
+        press(.select)
+        sleep(2)
+        shot("s2-tiles")
+        press(.select) // the first tile
+        sleep(2)
+        shot("s3-tile")
+        press(.menu)
+        sleep(1)
+        press(.menu)
+        sleep(1)
+        press(.down, 4) // Faces and options
+        shot("s4-on-standby")
+        press(.select)
+        sleep(3)
+        shot("s5-standby")
+        press(.select) // Face: the gallery
+        sleep(4)
+        shot("s6-gallery")
+        press(.menu)
+        sleep(1)
+        press(.down)
+        press(.select) // Starts after: a list of answers
+        sleep(2)
+        shot("s7-choice")
+    }
 }

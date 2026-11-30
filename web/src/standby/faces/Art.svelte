@@ -22,7 +22,12 @@
   let changeEveryMs = $derived(EVERY_MS[o.every ?? ""] ?? 3 * 60_000);
   let frame = $derived(o.frame ?? "none");
   let mat = $derived(o.mat ?? "none");
-  let wall = $derived(o.wall ?? "picture");
+  // "Mat" runs the mat's own color to the edges of the screen, the way a framed-art TV does:
+  // the screen's bezel is the frame. It is styled as the light or the dark wall, by its color.
+  const MAT_COLORS: Record<string, string> = { white: "#f8f7f3", cream: "#efe6d2", stone: "#b9b4aa", charcoal: "#3a3a3d", black: "#111113" };
+  let matColor = $derived(o.matcolor ?? "white");
+  let wallMat = $derived((o.wall ?? "picture") === "mat");
+  let wall = $derived(wallMat ? (["charcoal", "black"].includes(matColor) ? "dark" : "light") : (o.wall ?? "picture"));
   // The picture is hung as large as the wall allows, whatever size its file is. That needs
   // its proportions, which are known once it has loaded.
   let ratio = $state(1.3);
@@ -53,7 +58,7 @@
   let picture = $derived(work && hung?.of === work.image ? hung.src : undefined);
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} data-part="Wall" style:--scale={scale}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} data-part="Wall" style:--scale={scale} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
