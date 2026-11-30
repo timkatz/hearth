@@ -279,6 +279,7 @@ private struct ArtFace: View {
 
     @State private var works: [Artwork] = []
     @State private var loaded: [String: UIImage] = [:]
+    @State private var next: CalendarEvent?
     /// When this face, or a painting asked for by hand, appeared.
     @State private var arrived = Date()
     /// "With each new painting": the label and clock show for the first seconds of each
@@ -338,15 +339,14 @@ private struct ArtFace: View {
                 HStack(alignment: .bottom) {
                     if let work, options["label"] != "hidden" {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(work.title).font(labelFont(34, .bold)).lineLimit(2)
+                            Text(work.title).font(labelFont(34, .bold)).fixedSize(horizontal: false, vertical: true) // a title is never cut short
                             Text(work.artist + (work.date.isEmpty ? "" : ", \(work.date)")).font(labelFont(27, .regular)).opacity(0.85)
                         }
                         .modifier(LabelPlate(style: options["labelstyle"] ?? "glass", floating: full || briefly, scale: labelScale))
                     }
                     Spacer(minLength: 40)
-                    if options["corner"] != "nothing" {
-                        Text(Format.time(date, hour24: layout.clock24 ?? false))
-                            .font(.system(size: 66 * cornerScale, weight: .bold, design: options["labelstyle"] == "card" ? .serif : .rounded))
+                    if corner != "nothing" {
+                        cornerView
                             .modifier(LabelPlate(style: options["labelstyle"] ?? "glass", floating: full || briefly, scale: cornerScale))
                     }
                 }
@@ -360,6 +360,10 @@ private struct ArtFace: View {
             }
         }
         .onAppear { arrived = Date() }
+        .task(id: corner) {
+            guard corner == "next-event", let api = model.api, let calendar = layout.context.calendar else { return }
+            next = (try? await api.events(calendar))?.first
+        }
         .onChange(of: step) { arrived = Date() }
         .task(id: collection + (options["shapes"] ?? "")) {
             if let api = model.api {
@@ -502,6 +506,38 @@ private struct ArtFace: View {
         case "light": return true
         case "mat": return !["charcoal", "black"].contains(options["matcolor"] ?? "white")
         default: return false
+        }
+    }
+
+    /// What the corner shows: as the web app has it. An older setting only hid the clock.
+    private var corner: String { options["corner"] ?? (options["clock"] == "hidden" ? "nothing" : "clock") }
+
+    /// The corner: a line the height of the label's title, and under it one the height of
+    /// the painter's name, so the two plates match at the same size.
+    private var cornerView: some View {
+        let design: Font.Design = options["labelstyle"] == "card" ? .serif : .rounded
+        let weather = model.home.live(layout.context.weather)
+        let big = Font.system(size: 46 * cornerScale, weight: .bold, design: design)
+        let small = Font.system(size: 27 * cornerScale, weight: .regular, design: options["labelstyle"] == "card" ? .serif : .default)
+        let time = Format.time(date, hour24: layout.clock24 ?? false)
+        let outside = weather.map { "\(Format.degrees($0.attributes["temperature"])) \(Format.condition($0.state))" } ?? "Weather not set up"
+        return VStack(alignment: .trailing, spacing: 2) {
+            switch corner {
+            case "clock-and-date":
+                Text(time).font(big).monospacedDigit()
+                Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())).font(small).opacity(0.85)
+            case "clock-and-weather":
+                Text(time).font(big).monospacedDigit()
+                Text(outside).font(small).opacity(0.85)
+            case "weather":
+                Text(weather.map { Format.degrees($0.attributes["temperature"]) } ?? "–").font(big)
+                Text(weather.map { Format.condition($0.state) } ?? "Weather not set up").font(small).opacity(0.85)
+            case "next-event":
+                Text(next?.title ?? "Nothing coming up").font(.system(size: 34 * cornerScale, weight: .bold, design: design == .serif ? .serif : .default)).lineLimit(1)
+                if let next { Text(Format.when(next)).font(small).opacity(0.85) }
+            default:
+                Text(time).font(big).monospacedDigit()
+            }
         }
     }
 
