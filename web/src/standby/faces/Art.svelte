@@ -22,9 +22,14 @@
   let changeEveryMs = $derived(EVERY_MS[o.every ?? ""] ?? 3 * 60_000);
   // "Screen edge": the screen's own bezel is the frame, and the mat runs out to it, as on a
   // picture-frame television. It needs a mat, so one is given if none was chosen.
-  let bezel = $derived(o.frame === "bezel");
-  let frame = $derived(bezel ? "none" : (o.frame ?? "none"));
-  let mat = $derived(bezel && (o.mat ?? "none") === "none" ? "medium" : (o.mat ?? "none"));
+  let bezel = $derived(o.size === "full-framed" || o.frame === "bezel");
+  // There the chosen frame runs round the edge of the screen, not round the picture.
+  let chosenFrame = $derived(o.frame === "bezel" ? "none" : (o.frame ?? "none"));
+  let rim = $derived(bezel ? chosenFrame : "none");
+  let frame = $derived(bezel ? "none" : chosenFrame);
+  // Framed to the screen with neither frame nor mat chosen would be a bare picture: give it a mat.
+  let mat = $derived(bezel && rim === "none" && (o.mat ?? "none") === "none" ? "medium" : (o.mat ?? "none"));
+  const RIM: Record<string, string> = { none: "0cqh", black: "2.2cqh", white: "2.4cqh", oak: "3.2cqh", walnut: "3.2cqh", gold: "3.8cqh" };
   // "Mat" runs the mat's own color to the edges of the screen, the way a framed-art TV does:
   // the screen's bezel is the frame. It is styled as the light or the dark wall, by its color.
   const MAT_COLORS: Record<string, string> = { white: "#f8f7f3", cream: "#efe6d2", stone: "#b9b4aa", charcoal: "#3a3a3d", black: "#111113" };
@@ -59,12 +64,23 @@
     });
   });
   let picture = $derived(work && hung?.of === work.image ? hung.src : undefined);
+  // "With each new painting": the label and the corner show for a few seconds when a
+  // painting arrives, then fade, leaving only the picture.
+  let briefly = $derived(o.label === "briefly");
+  let fresh = $state(true);
+  $effect(() => {
+    void picture;
+    fresh = true;
+    const timer = setTimeout(() => (fresh = false), 9000);
+    return () => clearTimeout(timer);
+  });
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} data-part="Wall" style:--scale={scale} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} class:floats={briefly} class:faded={briefly && !fresh} data-part="Wall" style:--scale={scale} style:--edge={({ none: "0cqh", narrow: "5cqh", medium: "9cqh", wide: "15cqh" } as Record<string, string>)[mat] ?? "9cqh"} style:--rimw={RIM[rim] ?? "0cqh"} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
+    {#if rim !== "none"}<div class="rim frame-{rim}"></div>{/if}
     <div class="hang" class:waiting={!picture}>
       <div class="frame frame-{frame}" data-part="Picture">
         <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
@@ -339,17 +355,91 @@
     font-weight: 600;
     opacity: 0.8;
   }
-  /* Screen edge: the mat is the wall itself, so it has no edge or shadow of its own. Only
-     the window cut in it shows, as a fine bevel round the picture. */
+  /* Bezel: the screen's own edge is the frame. The mat is the wall, the same width all
+     round, and the painting fills the window cut in it, cropped to the window's shape as a
+     picture-frame television does. A fine bevel marks the cut. */
+  .sb.bezel:not(.full) {
+    padding: calc(var(--edge) + var(--rimw));
+    gap: 2.5cqh;
+  }
   .bezel:not(.full) .frame,
   .bezel:not(.full) .mat {
+    width: 100%;
+    height: 100%;
+    padding: 0;
     box-shadow: none;
     background: none;
   }
   .bezel:not(.full) .work {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
     box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.18),
-      0 0 0 0.35cqh rgba(255, 255, 255, 0.55),
-      0 0.3cqh 0.8cqh 0.35cqh rgba(0, 0, 0, 0.18);
+      0 0 0 1px rgba(0, 0, 0, 0.2),
+      0 0 0 0.4cqh rgba(255, 255, 255, 0.5),
+      0 0.3cqh 0.9cqh 0.4cqh rgba(0, 0, 0, 0.2);
+  }
+  /* with something written beneath, the bottom of the mat is already deep enough */
+  .sb.bezel:not(.full):has(.foot) {
+    padding-bottom: calc(var(--edge) * 0.45 + var(--rimw) + 1.5cqh);
+  }
+  /* Shown briefly: the label and corner lie over the picture on dark plates, taking no room
+     of their own, and fade out. In the editor they stay, so they can be tapped. */
+  .floats:not(.full) .foot {
+    position: absolute;
+    left: calc(var(--edge, 4cqh) + var(--rimw, 0cqh) + 2.5cqh);
+    right: calc(var(--edge, 4cqh) + var(--rimw, 0cqh) + 2.5cqh);
+    bottom: calc(var(--edge, 4cqh) + var(--rimw, 0cqh) + 2.5cqh);
+    z-index: 2;
+  }
+  .sb.floats:not(.full):not(.bezel) .foot {
+    left: 4cqw;
+    right: 4cqw;
+    bottom: 4cqh;
+  }
+  .sb.bezel.floats:not(.full) {
+    padding-bottom: calc(var(--edge) + var(--rimw));
+  }
+  .floats:not(.full) .caption,
+  .floats:not(.full) .corner {
+    box-sizing: border-box;
+    padding: 1.6cqh 2.4cqh;
+    border-radius: 2.2cqh;
+    background: rgba(12, 12, 16, 0.58);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    color: #fff;
+  }
+  .floats .foot {
+    transition: opacity 1.6s ease;
+  }
+  .faded:not(:global(.live-preview *)) .foot {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The frame round the edge of the screen: a ring of the chosen moulding. */
+  .rim {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: var(--rimw);
+    pointer-events: none;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  /* the shade the moulding throws on what it holds */
+  .sb.bezel:not(.full)::after {
+    content: "";
+    position: absolute;
+    inset: var(--rimw);
+    pointer-events: none;
+    box-shadow: inset 0 0.3cqh 1.2cqh rgba(0, 0, 0, 0.35);
   }
 </style>

@@ -37,12 +37,12 @@ export interface FaceChoice {
 const pick = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name }));
 
 const ART_CHOICES: FaceChoice[] = [
-  { id: "frame", name: "Frame", values: [...pick("None", "Black", "White", "Oak", "Walnut", "Gold"), { id: "bezel", name: "Screen edge" }], initial: "none", part: "Picture" },
-  { id: "size", name: "Size", values: pick("Full screen", "Large", "Medium", "Small"), initial: "large", part: "Picture" },
+  { id: "frame", name: "Frame", values: pick("None", "Black", "White", "Oak", "Walnut", "Gold"), initial: "none", part: "Picture" },
+  { id: "size", name: "Size", values: [{ id: "full-screen", name: "Full screen" }, { id: "full-framed", name: "Full, framed" }, ...pick("Large", "Medium", "Small")], initial: "large", part: "Picture" },
   { id: "mat", name: "Mat", values: pick("None", "Narrow", "Medium", "Wide"), initial: "none", part: "Picture" },
   { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white", part: "Picture" },
   { id: "wall", name: "Wall", values: pick("Picture", "Mat", "Dark", "Light", "Color", "Black"), initial: "picture", part: "Wall" },
-  { id: "label", name: "Label", values: pick("Title and painter", "Hidden"), initial: "title-and-painter", part: "Label" },
+  { id: "label", name: "Label", values: [{ id: "title-and-painter", name: "Always" }, { id: "briefly", name: "With each new painting" }, { id: "hidden", name: "Hidden" }], initial: "title-and-painter", part: "Label" },
   { id: "corner", name: "Corner", values: pick("Clock", "Clock and date", "Clock and weather", "Weather", "Next event", "Nothing"), initial: "clock", part: "Corner" },
   { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min", part: "Picture" },
 ];

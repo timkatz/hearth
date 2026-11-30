@@ -160,12 +160,12 @@ struct StandbyOptions: View {
             if face == .art {
             Section("Art face") {
                 Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } }), options: (collections).map { ($0.id, $0.name) })
-                Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("large", "Framed")])
-                Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) } + [("bezel", "Screen edge")])
+                Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("full-framed", "Full screen, framed")] + [("large", "Hung on the wall")])
+                Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) })
                 Choice("Mat", selection: artOption("mat", standby?.faces["art"]?.options?["mat"] ?? "none"), options: (["none", "narrow", "medium", "wide"]).map { ($0, $0.capitalized) })
                 Choice("Mat color", selection: artOption("matcolor", standby?.faces["art"]?.options?["matcolor"] ?? "white"), options: (["white", "cream", "stone", "charcoal", "black"]).map { ($0, $0.capitalized) })
                 Choice("Wall", selection: artOption("wall", standby?.faces["art"]?.options?["wall"] ?? "picture"), options: [("picture", "The picture, blurred")] + [("mat", "The mat, to the edges")] + (["dark", "light", "color", "black"]).map { ($0, $0.capitalized) })
-                Choice("Label", selection: artOption("label", standby?.faces["art"]?.options?["label"] ?? "title-and-painter"), options: [("title-and-painter", "Title and painter")] + [("hidden", "Hidden")])
+                Choice("Label", selection: artOption("label", standby?.faces["art"]?.options?["label"] ?? "title-and-painter"), options: [("title-and-painter", "Always")] + [("briefly", "With each new painting, then fades")] + [("hidden", "Hidden")])
                 Choice("Clock", selection: artOption("corner", (standby?.faces["art"]?.options?["corner"] ?? "clock") == "nothing" ? "nothing" : "clock"), options: [("clock", "Shown")] + [("nothing", "Hidden")])
                 Choice("New painting every", selection: artOption("every", standby?.faces["art"]?.options?["every"] ?? "3-min"), options: [("1-min", "1 minute")] + [("3-min", "3 minutes")] + [("10-min", "10 minutes")] + [("1-hour", "1 hour")])
             }

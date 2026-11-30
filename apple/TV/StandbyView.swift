@@ -277,6 +277,8 @@ private struct ArtFace: View {
 
     @State private var works: [Artwork] = []
     @State private var loaded: [String: UIImage] = [:]
+    @State private var captionShown = true
+    private var briefly: Bool { options["label"] == "briefly" }
 
     private var options: [String: String] { layout.standby.faces["art"]?.options ?? [:] }
     private var changeEvery: Double {
@@ -332,7 +334,7 @@ private struct ArtFace: View {
                         }
                         .padding(.horizontal, 26)
                         .padding(.vertical, 16)
-                        .background(.black.opacity(full ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .background(.black.opacity(full || briefly ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                     Spacer(minLength: 40)
                     if options["corner"] != "nothing" {
@@ -340,13 +342,20 @@ private struct ArtFace: View {
                         .font(.system(size: 66, weight: .bold, design: .rounded))
                         .padding(.horizontal, 26)
                         .padding(.vertical, 10)
-                        .background(.black.opacity(full ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .background(.black.opacity(full || briefly ? 0.55 : 0), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                 }
-                .foregroundStyle(lightWall && !full ? Color(hex: 0x1D1B18) : .white)
-                .padding(.horizontal, 70)
-                .padding(.bottom, 46)
+                .foregroundStyle(lightWall && !full && !briefly ? Color(hex: 0x1D1B18) : .white)
+                .padding(.horizontal, bezel ? 110 : 70)
+                .padding(.bottom, bezel ? 90 : 46)
+                .opacity(briefly && !captionShown ? 0 : 1)
             }
+        }
+        // "With each new painting": the label and clock show for a few seconds, then fade.
+        .task(id: work?.image) {
+            captionShown = true
+            try? await Task.sleep(for: .seconds(9))
+            withAnimation(.easeInOut(duration: 1.6)) { captionShown = false }
         }
         .task(id: collection) {
             if let api = model.api { works = (try? await api.artworks(collection)) ?? [] }
@@ -361,8 +370,38 @@ private struct ArtFace: View {
     }
 
     /// The picture at the largest size the wall allows, by its own proportions, in its frame.
+    @ViewBuilder
     private func framed(_ picture: UIImage, in screen: CGSize) -> some View {
-        let bare = options["label"] == "hidden" && options["corner"] == "nothing" // nothing under the picture
+        if bezel {
+            // The mat is the wall, the same width all round; the painting fills the window
+            // cut in it, cropped to the window's shape.
+            let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing")
+            let chosen = options["mat"] ?? "none"
+            let mat: CGFloat = chosen == "narrow" ? 54 : chosen == "wide" ? 162 : chosen == "medium" || rim == 0 ? 97 : 0
+            let edge = mat + rim
+            let window = CGSize(width: screen.width - edge * 2, height: screen.height - edge - (bare ? edge : max(edge, 170)))
+            Image(uiImage: picture)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: window.width, height: window.height)
+                .clipped()
+                .overlay(Rectangle().strokeBorder(.white.opacity(0.5), lineWidth: 4))
+                .overlay(Rectangle().strokeBorder(.black.opacity(0.2), lineWidth: 1))
+                .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
+                .position(x: screen.width / 2, y: edge + window.height / 2)
+            if rim > 0 {
+                Rectangle().strokeBorder(frameFill, lineWidth: rim)
+                    .overlay(Rectangle().strokeBorder(.black.opacity(0.35), lineWidth: 3).padding(rim).blur(radius: 3))
+                    .frame(width: screen.width, height: screen.height)
+                    .position(x: screen.width / 2, y: screen.height / 2)
+            }
+        } else {
+            hung(picture, in: screen)
+        }
+    }
+
+    private func hung(_ picture: UIImage, in screen: CGSize) -> some View {
+        let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing") // nothing under the picture
         let below: CGFloat = bare ? 0 : 170
         let room = CGSize(width: screen.width - 240 - (frameWidth + matWidth) * 2, height: screen.height - 80 - below - (frameWidth + matWidth) * 2)
         let ratio = picture.size.width / max(1, picture.size.height)
@@ -381,7 +420,9 @@ private struct ArtFace: View {
 
     private var tint: Tint { Tint.named(layout.faces.first?.tint ?? "periwinkle") }
     /// The screen's own edge as the frame: the mat runs out to it.
-    private var bezel: Bool { options["frame"] == "bezel" }
+    private var bezel: Bool { options["size"] == "full-framed" || options["frame"] == "bezel" }
+    /// How wide the frame is when it runs round the edge of the screen.
+    private var rim: CGFloat { frameWidth * 1.6 }
     private var matWidth: CGFloat {
         switch options["mat"] ?? "none" {
         case "none" where bezel: return 56
