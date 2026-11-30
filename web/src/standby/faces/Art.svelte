@@ -58,7 +58,9 @@
   // museum does not record is kept.
   const fitsShape = (w: Artwork) => o.shapes !== "wide" || w.ratio === undefined || w.ratio >= 1.3;
   let list = $derived(Array.isArray(works.data) ? works.data.filter((w) => !rejected.has(w.image) && fitsShape(w)) : []);
-  let work = $derived(list.length ? list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);
+  // ?work=3 pins one painting for this visit, for looking at how it hangs.
+  const pinned = new URLSearchParams(location.search).get("work");
+  let work = $derived(list.length ? (pinned !== null && list[Number(pinned) % list.length]) || list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);
   // The picture as hung: with any frame the museum photographed round it cut away.
   let hung = $state<{ of: string; src: string } | null>(null);
   $effect(() => {
@@ -539,5 +541,22 @@
     left: calc(50% - var(--pic-w) / 2 + 2.5cqh);
     right: calc(50% - var(--pic-w) / 2 + 2.5cqh);
     bottom: calc(var(--pad) + (var(--room-h) - var(--pic-h)) / 2 + 2.5cqh);
+  }
+  /* A painting narrower than the screen leaves deep mat at its sides. A sliver of mat above
+     and below it then looks cut short, so the top and bottom grow with the sides, up to a
+     point: a sixth of the room left over across. */
+  .sb.bezel.whole:not(.full) {
+    --pad: calc(var(--edge) + var(--rimw));
+    --spare: calc((100cqw - 2 * var(--pad)) - (100cqh - 2 * var(--pad)) * var(--ar) * var(--grow));
+    --lift: clamp(0cqh, calc(var(--spare) / 6), 6.5cqh);
+    padding-top: calc(var(--pad) + var(--lift));
+  }
+  .sb.bezel.whole:not(.full):not(:has(.foot)),
+  .sb.bezel.whole.floats:not(.full) {
+    padding-bottom: calc(var(--pad) + var(--lift));
+  }
+  .sb.bezel.whole.floats:not(.full) .foot {
+    --room-h: calc(100cqh - 2 * var(--pad) - 2 * var(--lift));
+    bottom: calc(var(--pad) + var(--lift) + (var(--room-h) - var(--pic-h)) / 2 + 2.5cqh);
   }
 </style>

@@ -1,3 +1,4 @@
+import ImageIO
 import UIKit
 
 /// Museum photographs often include the painting's own frame, or a dark border round the
@@ -54,6 +55,17 @@ enum BorderTrim {
             if ramp(height, { at(x, $0) }) { columns += 1 }
         }
         return rows >= 3 || columns >= 3
+    }
+
+    /// A picture decoded no larger than a television needs, whatever size its file is.
+    static func sized(_ data: Data, widest: Int = 2560) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let wanted: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: widest,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, wanted as CFDictionary).map { UIImage(cgImage: $0) }
     }
 
     static func trimmed(_ image: UIImage) -> UIImage {

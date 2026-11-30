@@ -1,5 +1,6 @@
 // Paintings for the Art standby face, from The Metropolitan Museum of Art's Open Access
 // collection (public-domain works, free to use). Only artist names are sent to the museum.
+import { keptImage } from "./artImages";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheDir } from "./paths";
@@ -83,8 +84,7 @@ async function worksBy(artist: string, limit: number, kinds: RegExp): Promise<Ar
     // The search matches loosely, so keep only this artist's own works of the right kind, with an image.
     if (!o?.primaryImageSmall || !String(o.artistDisplayName).toLowerCase().includes(surname)) continue;
     if (!kinds.test(`${o.classification} ${o.objectName}`)) continue;
-    const size = (o.measurements ?? []).map((m: any) => m?.elementMeasurements).find((m: any) => m?.Width > 0 && m?.Height > 0);
-    works.push({ title: o.title, artist: o.artistDisplayName, date: o.objectDate, image: o.primaryImageSmall, link: o.objectURL, ratio: size ? Math.round((size.Width / size.Height) * 100) / 100 : undefined });
+    works.push({ title: o.title, artist: o.artistDisplayName, date: o.objectDate, image: o.primaryImage || o.primaryImageSmall, link: o.objectURL });
   }
   return works;
 }
@@ -127,7 +127,7 @@ export async function artworks(collectionId: string): Promise<Artwork[]> {
   const cached = loaded.get(collectionId);
   if (cached) return cached;
 
-  const file = Bun.file(join(CACHE_DIR, `art-v2-${collectionId}.json`));
+  const file = Bun.file(join(CACHE_DIR, `art-v3-${collectionId}.json`));
   if ((await file.exists()) && Date.now() - file.lastModified < WEEK_MS) {
     const works = (await file.json()) as Artwork[];
     loaded.set(collectionId, works);
@@ -140,7 +140,7 @@ export async function artworks(collectionId: string): Promise<Artwork[]> {
   const settled = pending.finally(() => loading.delete(collectionId));
   // Asking a museum afresh can take minutes. If an older answer is on disk (last week's, or
   // one from before works carried their proportions), show that meanwhile.
-  for (const name of [`art-v2-${collectionId}.json`, `art-${collectionId}.json`]) {
+  for (const name of [`art-v3-${collectionId}.json`, `art-v2-${collectionId}.json`, `art-${collectionId}.json`]) {
     const older = Bun.file(join(CACHE_DIR, name));
     if (await older.exists()) {
       settled.catch(() => {});
@@ -154,10 +154,17 @@ const loading = new Map<string, Promise<Artwork[]>>();
 
 async function gather(collectionId: string): Promise<Artwork[]> {
   const collection = COLLECTIONS[collectionId]!;
-  const file = Bun.file(join(CACHE_DIR, `art-v2-${collectionId}.json`));
+  const file = Bun.file(join(CACHE_DIR, `art-v3-${collectionId}.json`));
   const works: Artwork[] = [];
   const find = collection.from === "chicago" ? chicagoWorksBy : worksBy;
   for (const artist of collection.artists) works.push(...(await find(artist, collection.perArtist, collection.kinds)));
+  // Bring each picture in now, so it is ready when its turn comes, and take its proportions
+  // from the picture itself: the museums' recorded sizes are sometimes of the frame.
+  for (const work of works) {
+    const kept = await keptImage(work.image);
+    if (kept) work.ratio = Math.round((kept.width / kept.height) * 100) / 100;
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+  }
   // Only a complete answer is kept; a refused or partial one is tried again later.
   if (works.length && Date.now() >= refusedUntil) {
     await mkdir(CACHE_DIR, { recursive: true });

@@ -51,7 +51,7 @@ struct StandbyView: View {
     var body: some View {
         let face = StandbyFace.resolve(model.standbyOverride ?? layout.standby.active)
         TimelineView(.periodic(from: .now, by: 1)) { moment in
-            FaceStage(face: face, date: moment.date, layout: layout, artStep: artStep)
+            FaceStage(face: face, date: moment.date, layout: layout, artStep: artStep + model.artStepOverride)
             .id(face)
             .transition(.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -289,7 +289,7 @@ private struct ArtFace: View {
     }
     private var briefly: Bool { options["label"] == "briefly" }
 
-    private var options: [String: String] { layout.standby.faces["art"]?.options ?? [:] }
+    private var options: [String: String] { (layout.standby.faces["art"]?.options ?? [:]).merging(model.artOverride) { _, tried in tried } }
     private var changeEvery: Double {
         switch options["every"] {
         case "1-min": return 60
@@ -370,8 +370,11 @@ private struct ArtFace: View {
             }
         }
         .task(id: work?.image) {
-            guard let address = work?.image, loaded[address] == nil, let url = URL(string: address) else { return }
-            if let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) {
+            guard let address = work?.image, loaded[address] == nil else { return }
+            // From Hearth, which keeps each painting at a size a television can use; the
+            // demo has no server, so there it comes from the museum.
+            guard let url = model.api.flatMap({ $0.demo == nil ? $0.url("api/art/image", ["u": address]) : nil }) ?? URL(string: address) else { return }
+            if let (data, _) = try? await URLSession.shared.data(from: url), let image = BorderTrim.sized(data) {
                 if loaded.count > 6 { loaded.removeAll() } // paintings are large; keep only a few
                 if BorderTrim.hasGreyCard(image) {
                     works.removeAll { $0.image == address } // a studio photograph: pass over it
@@ -388,10 +391,8 @@ private struct ArtFace: View {
         if bezel {
             // The mat is the wall, the same width all round; the painting fills the window
             // cut in it, cropped to the window's shape.
-            let bare = briefly || (options["label"] == "hidden" && options["corner"] == "nothing")
-            let edge = bezelEdge
-            let window = bezelWindow(picture, in: screen).size
-            let room = CGSize(width: screen.width - edge * 2 - 12, height: screen.height - edge - bezelBand - 12)
+            let place = bezelWindow(picture, in: screen)
+            let window = place.size
             Image(uiImage: picture)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
@@ -403,9 +404,9 @@ private struct ArtFace: View {
                 // ...and the slanted cut of its window shows the board's pale core: shaded
                 // above, lit below.
                 .padding(6)
-                .background(LinearGradient(colors: [Color(hex: 0xDEDBD3), Color(hex: 0xF4F2EC), .white], startPoint: .top, endPoint: .bottom))
+                .background(LinearGradient(colors: [Color(hex: 0xDEDBD3), Color(hex: 0xF4F2EC), .white], startPoint: .top, endPoint: .bottom), ignoresSafeAreaEdges: [])
                 .overlay(Rectangle().strokeBorder(.black.opacity(0.14), lineWidth: 1))
-                .position(x: screen.width / 2, y: edge + (room.height + 12) / 2)
+                .position(x: place.midX, y: place.midY)
             if rim > 0 {
                 // black is flat, so it runs into the television's own black surround
                 Rectangle().strokeBorder(options["frame"] == "black" ? AnyShapeStyle(Color.black) : AnyShapeStyle(frameFill), lineWidth: rim)
@@ -423,15 +424,20 @@ private struct ArtFace: View {
         let below: CGFloat = bare ? 0 : 170
         let room = CGSize(width: screen.width - 240 - (frameWidth + matWidth) * 2, height: screen.height - 80 - below - (frameWidth + matWidth) * 2)
         let ratio = picture.size.width / max(1, picture.size.height)
-        let width = min(room.width, room.height * ratio)
+        // Medium and Small hang the same picture smaller on the wall.
+        let hangs: CGFloat = options["size"] == "medium" ? 0.78 : options["size"] == "small" ? 0.56 : 1
+        let width = min(room.width, room.height * ratio) * hangs
         return Image(uiImage: picture)
             .resizable()
             .frame(width: width, height: width / ratio)
-            .overlay(Rectangle().strokeBorder(.black.opacity(matWidth > 0 ? 0.25 : 0), lineWidth: 2)) // the mat's cut edge
+            // behind a mat the picture is set back: the mat's shadow falls onto it from above
+            .overlay(Rectangle().stroke(.black.opacity(matWidth > 0 ? 0.5 : 0), lineWidth: 8).blur(radius: 6).offset(x: 2, y: 5).clipped())
+            .overlay(Rectangle().strokeBorder(.black.opacity(matWidth > 0 ? 0.25 : 0), lineWidth: 1)) // the mat's cut edge
             .padding(matWidth)
-            .background(matColor)
+            .background(matColor, ignoresSafeAreaEdges: [])
             .padding(frameWidth)
-            .background(frameFill)
+            .background(frameFill, ignoresSafeAreaEdges: [])
+            .compositingGroup() // one object casting one shadow, not each layer its own
             .shadow(color: .black.opacity(!bezel && (frameWidth > 0 || options["wall"] != "mat") ? (lightWall ? 0.3 : 0.6) : 0), radius: 40, y: 24)
             .position(x: screen.width / 2, y: (screen.height - below) / 2 + (bare ? 0 : 20))
     }
@@ -451,13 +457,18 @@ private struct ArtFace: View {
     /// in a window of its own shape, or the room filled and the painting cropped.
     private func bezelWindow(_ picture: UIImage, in screen: CGSize) -> CGRect {
         let edge = bezelEdge
-        let room = CGSize(width: screen.width - edge * 2 - 12, height: screen.height - edge - bezelBand - 12)
+        var room = CGRect(x: edge + 6, y: edge + 6, width: screen.width - edge * 2 - 12, height: screen.height - edge - bezelBand - 12)
         let ratio = picture.size.width / max(1, picture.size.height)
+        guard options["fit"] != "crop" else { return room }
         // "Trimmed a little" lets the window be up to 1.3 times wider (or taller) than the
         // painting, losing a little of it to bring the mat nearer to even.
         let grow: CGFloat = options["fit"] == "whole" ? 1 : 1.3
-        let size = options["fit"] != "crop" ? CGSize(width: min(room.width, room.height * ratio * grow), height: min(room.height, room.width * grow / ratio)) : room
-        return CGRect(x: (screen.width - size.width) / 2, y: edge + 6 + (room.height - size.height) / 2, width: size.width, height: size.height)
+        // A painting narrower than the screen leaves deep mat at its sides; a sliver above
+        // and below then looks cut short, so the top and bottom grow with the sides.
+        let lift = min(70, max(0, (room.width - room.height * ratio * grow) / 6))
+        room = room.insetBy(dx: 0, dy: lift)
+        let size = CGSize(width: min(room.width, room.height * ratio * grow), height: min(room.height, room.width * grow / ratio))
+        return CGRect(x: room.midX - size.width / 2, y: room.midY - size.height / 2, width: size.width, height: size.height)
     }
 
     /// ...and from its bottom edge, which is deeper when a label is always shown beneath.

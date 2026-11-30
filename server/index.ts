@@ -1,3 +1,4 @@
+import { keptImage } from "./artImages";
 import { Hono } from "hono";
 import { createBunWebSocket, serveStatic } from "hono/bun";
 import { join } from "node:path";
@@ -111,22 +112,9 @@ app.get("/api/art", async (c) => {
 // address lets the page examine its pixels (to trim a photographed frame), which a browser
 // refuses for a picture from elsewhere. Only the museum's own image host is ever fetched.
 app.get("/api/art/image", async (c) => {
-  const address = c.req.query("u") ?? "";
-  let url: URL;
-  try {
-    url = new URL(address);
-  } catch {
-    return c.text("bad address", 400);
-  }
-  if (url.protocol !== "https:" || !["images.metmuseum.org", "www.artic.edu"].includes(url.hostname)) return c.text("not a museum image", 400);
-  const kept = join(cacheDir, "art-images", `${Bun.hash(url.href).toString(36)}.jpg`);
-  const file = Bun.file(kept);
-  if (!(await file.exists())) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
-    if (!response?.ok) return c.text("the museum didn't answer", 502);
-    await Bun.write(kept, await response.arrayBuffer());
-  }
-  return new Response(Bun.file(kept), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
+  const kept = await keptImage(c.req.query("u") ?? "");
+  if (!kept) return c.text("not a museum image, or the museum didn't answer", 502);
+  return new Response(Bun.file(kept.file), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
 });
 
 // What a list or a calendar holds. Both fail soft: a widget shows "unavailable" rather than breaking the page.

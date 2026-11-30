@@ -23,6 +23,10 @@ final class AppModel {
     var movingTile: String?
     /// A face to show instead of the saved one: `-standby flip` on launch, for looking at a face.
     private(set) var standbyOverride: String?
+    /// Art face choices to use instead of the saved ones: `-art frame=oak,mat=wide`, and a
+    /// painting to start on: `-art-step 3`. For looking at how combinations hang.
+    private(set) var artOverride: [String: String] = [:]
+    private(set) var artStepOverride = 0
     let home = HomeStore()
 
     private var lastActivity = Date.now
@@ -128,6 +132,16 @@ final class AppModel {
         standby = false
     }
 
+    func readArtArguments(_ arguments: [String]) {
+        if let index = arguments.firstIndex(of: "-art"), index + 1 < arguments.count {
+            for pair in arguments[index + 1].split(separator: ",") {
+                let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+                if parts.count == 2 { artOverride[parts[0]] = parts[1] }
+            }
+        }
+        if let index = arguments.firstIndex(of: "-art-step"), index + 1 < arguments.count { artStepOverride = Int(arguments[index + 1]) ?? 0 }
+    }
+
     func showStandby(face: String) {
         standbyOverride = face
         standby = true
@@ -172,6 +186,7 @@ struct RootView: View {
             let arguments = ProcessInfo.processInfo.arguments
             if arguments.contains("-demo") {
                 await model.startDemo()
+                model.readArtArguments(arguments)
                 if let index = arguments.firstIndex(of: "-standby"), index + 1 < arguments.count { model.showStandby(face: arguments[index + 1]) }
             } else if !model.savedAddress.isEmpty {
                 _ = await model.connect(to: model.savedAddress)
