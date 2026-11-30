@@ -58,6 +58,7 @@ struct TileView: View {
         case "fan": return "fan.fill"
         case "vacuum": return "robotic.vacuum.fill"
         case "scene": return sceneSymbol
+        case "remote": return "appletvremote.gen4.fill"
         default: return "square.grid.2x2.fill"
         }
     }
@@ -82,6 +83,7 @@ struct TileView: View {
             if let speed = entity.attributes["percentage"]?.double { return "\(Int(speed.rounded()))%" }
             return "On"
         case "scene": return "Scene"
+        case "remote": return entity.state == "on" ? "Remote" : "Asleep"
         case "vacuum":
             let battery = entity.attributes["battery_level"]?.double.map { " · \(Int($0))%" } ?? ""
             return Format.condition(entity.state) + battery

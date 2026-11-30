@@ -207,4 +207,27 @@ final class RemoteTests: XCTestCase {
         sleep(2)
         shot("p4-two-added")
     }
+
+    /// The remote for another television: open it, take the pad, send a few moves, give it back.
+    @MainActor
+    func testTheRemoteTile() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo"]
+        app.launch()
+        sleep(6)
+        press(.down, 6) // the last tile, bottom left
+        shot("r1-on-remote")
+        press(.select)
+        sleep(2)
+        shot("r2-card")
+        press(.select) // take control
+        press(.right)
+        press(.down)
+        press(.select)
+        shot("r3-engaged")
+        press(.menu) // give it back
+        sleep(1)
+        shot("r4-released")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
 }

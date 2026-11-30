@@ -155,6 +155,8 @@ struct DetailSheet: View {
                     Button(turning ? "Still" : "Still ✓") { call("oscillate", ["oscillating": false]) }
                 }
             }
+        case "remote":
+            RemotePad(asleep: entity?.state != "on") { command in call("send_command", ["command": command]) }
         case "climate":
             let target = entity?.attributes["temperature"]?.double
             HStack(spacing: 50) {
@@ -275,5 +277,98 @@ struct DetailSheet: View {
     private func dayName(_ date: String?) -> String {
         guard let date, let parsed = try? Date(date + "T12:00:00Z", strategy: .iso8601) else { return "" }
         return parsed.formatted(.dateTime.weekday(.abbreviated))
+    }
+}
+
+/// The remote for another television. "Take control" opens a pad that fills the screen and
+/// is the only thing on it, so every arrow, Select and Play/Pause goes through to the other
+/// television; Back gives the remote back. The buttons beneath do the rest.
+struct RemotePad: View {
+    let asleep: Bool
+    let send: (String) -> Void
+    @State private var engaged = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            Button {
+                engaged = true
+            } label: {
+                Label("Take control", systemImage: "hand.tap.fill")
+                    .font(.system(size: 32, weight: .semibold))
+                    .frame(width: 720, height: 150)
+            }
+            HStack(spacing: 20) {
+                Button { send("menu") } label: { Label("Back", systemImage: "chevron.backward") }
+                Button { send("home") } label: { Label("TV", systemImage: "tv") }
+                Button { send("play_pause") } label: { Label("Play/Pause", systemImage: "playpause.fill") }
+                Button { send("volume_down") } label: { Image(systemName: "speaker.minus.fill") }
+                Button { send("volume_up") } label: { Image(systemName: "speaker.plus.fill") }
+                Button { send(asleep ? "wakeup" : "suspend") } label: { Label(asleep ? "Wake" : "Sleep", systemImage: "power") }
+            }
+        }
+        .fullScreenCover(isPresented: $engaged) {
+            RemoteSurface(send: send)
+        }
+    }
+}
+
+/// The pad itself: one surface holding the focus, passing what the remote does straight on.
+private struct RemoteSurface: View {
+    let send: (String) -> Void
+    @FocusState private var focused: Bool
+    @State private var last: String?
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.82).ignoresSafeArea()
+            VStack(spacing: 40) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 60, style: .continuous).fill(.white.opacity(0.1))
+                    RoundedRectangle(cornerRadius: 60, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 2)
+                    arrow("chevron.up", "up").offset(y: -190)
+                    arrow("chevron.down", "down").offset(y: 190)
+                    arrow("chevron.left", "left").offset(x: -400)
+                    arrow("chevron.right", "right").offset(x: 400)
+                    Circle().fill(.white.opacity(last == "select" ? 0.9 : 0.06)).overlay(Circle().strokeBorder(.white.opacity(0.45), lineWidth: 2)).frame(width: 130, height: 130)
+                    if let last, !["up", "down", "left", "right", "select"].contains(last) {
+                        Text(last == "menu" ? "Back" : "Play/Pause").font(.system(size: 30, weight: .bold)).offset(y: 110)
+                    }
+                }
+                .frame(width: 960, height: 520)
+                Text("Swipe and press as on its own remote  ·  Hold for Back  ·  Play/Pause works  ·  Back returns to Hearth")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+        }
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onAppear { focused = true }
+        .onTapGesture { press("select") }
+        .onLongPressGesture(minimumDuration: 0.5) { press("menu") }
+        .onMoveCommand { direction in
+            switch direction {
+            case .up: press("up")
+            case .down: press("down")
+            case .left: press("left")
+            case .right: press("right")
+            @unknown default: break
+            }
+        }
+        .onPlayPauseCommand { press("play_pause") }
+        .presentationBackground(.clear)
+    }
+
+    private func arrow(_ symbol: String, _ command: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 54, weight: .bold)).foregroundStyle(.white.opacity(last == command ? 1 : 0.3))
+    }
+
+    private func press(_ command: String) {
+        send(command)
+        last = command
+        Task {
+            try? await Task.sleep(for: .milliseconds(260))
+            if last == command { last = nil }
+        }
     }
 }

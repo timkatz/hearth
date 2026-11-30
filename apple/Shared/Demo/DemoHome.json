@@ -144,6 +144,15 @@
       "w": 1,
       "h": 1,
       "entity": "scene.goodnight"
+     },
+     {
+      "id": "tvremote",
+      "type": "remote",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "remote.family_room_tv"
      }
     ]
    }
@@ -281,7 +290,9 @@
    "id": "sensor.solar_power",
    "state": "3.2",
    "name": "Solar power",
-   "attributes": {"unit_of_measurement": "kW"}
+   "attributes": {
+    "unit_of_measurement": "kW"
+   }
   },
   {
    "id": "sun.sun",
@@ -378,6 +389,12 @@
    "id": "camera.back_garden",
    "state": "idle",
    "name": "Back garden",
+   "attributes": {}
+  },
+  {
+   "id": "remote.family_room_tv",
+   "state": "on",
+   "name": "Family room TV",
    "attributes": {}
   }
  ],
