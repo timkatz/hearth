@@ -72,18 +72,8 @@ struct HomeView: View {
             Wallpaper(tint: tint, pattern: face.pattern)
             Group {
                 if showingCameras {
-                    TileGrid(columns: Self.cameraColumns, rows: max(2, (cameras.count + Self.cameraColumns - 1) / Self.cameraColumns), places: cameraPlaces, spacing: 28) {
-                        ForEach(cameras) { camera in
-                            TileChrome(lit: false, ink: tint.ink, glass: Glass.named(face.glass), focused: hasFocus && cursor == "cam:" + camera.id) {
-                                CameraTile(entityID: camera.id, title: camera.name.replacingOccurrences(of: " Live view", with: ""))
-                            }
-                            .zIndex(cursor == "cam:" + camera.id ? 1 : 0)
-                        }
-                    }
-                    .overlay {
-                        if cameras.isEmpty { Text("No cameras found").font(.system(size: 34, weight: .semibold)).opacity(0.7) }
-                    }
-                    .transition(.opacity)
+                    cameraGrid(places: cameraPlaces, tint: tint)
+                        .transition(.opacity)
                 } else {
                     TileGrid(columns: columns, rows: rows, places: packed.places, spacing: 24) {
                         ForEach(face.widgets) { widget in
@@ -125,24 +115,68 @@ struct HomeView: View {
         .task {
             if let api = model.api, let found = try? await api.cameras() { cameras = found.sorted { $0.name < $1.name } }
         }
-        // A camera takes the whole screen.
-        .fullScreenCover(item: Binding(get: { panel.flatMap { if case .camera = $0 { return $0 } else { return nil } } }, set: { if $0 == nil { panel = nil } })) { panel in
+        // A camera takes the whole screen; everything else is a sheet.
+        .fullScreenCover(item: cameraPanel) { panel in
             if case .camera(let id, let title) = panel { CameraSheet(entityID: id, title: title) }
         }
-        .sheet(item: Binding(get: { panel.flatMap { if case .camera = $0 { return nil } else { return $0 } } }, set: { if $0 == nil { panel = nil } })) { panel in
+        .sheet(item: sheetPanel) { panel in
             switch panel {
             case .detail(let widget): DetailSheet(widget: widget, layout: layout)
             case .camera: EmptyView() // shown full screen, below
             case .settings: SettingsView()
             }
         }
-        .alert(asking?.type == "lock" ? "Unlock \(name(asking))?" : "Open \(name(asking))?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+        .alert(askingTitle, isPresented: isAsking) {
             Button(asking?.type == "lock" ? "Unlock" : "Open", role: .destructive) {
                 if let widget = asking, let id = widget.entity { model.home.call(id, widget.type == "lock" ? "unlock" : "open_cover") }
                 asking = nil
             }
             Button("Cancel", role: .cancel) { asking = nil }
         }
+    }
+
+    private func cameraGrid(places: [GridPlace], tint: Tint) -> some View {
+        let rows = max(2, (cameras.count + Self.cameraColumns - 1) / Self.cameraColumns)
+        return TileGrid(columns: Self.cameraColumns, rows: rows, places: places, spacing: 28) {
+            ForEach(cameras) { camera in
+                let key = "cam:" + camera.id
+                TileChrome(lit: false, ink: tint.ink, glass: Glass.named(face.glass), focused: hasFocus && cursor == key) {
+                    CameraTile(entityID: camera.id, title: camera.name.replacingOccurrences(of: " Live view", with: ""))
+                }
+                .zIndex(cursor == key ? 1 : 0)
+            }
+        }
+        .overlay {
+            if cameras.isEmpty { Text("No cameras found").font(.system(size: 34, weight: .semibold)).opacity(0.7) }
+        }
+    }
+
+    private var cameraPanel: Binding<Panel?> {
+        Binding(
+            get: {
+                if case .camera = panel { return panel }
+                return nil
+            },
+            set: { if $0 == nil { panel = nil } }
+        )
+    }
+
+    private var sheetPanel: Binding<Panel?> {
+        Binding(
+            get: {
+                if case .camera = panel { return nil }
+                return panel
+            },
+            set: { if $0 == nil { panel = nil } }
+        )
+    }
+
+    private var askingTitle: String {
+        asking?.type == "lock" ? "Unlock \(name(asking))?" : "Open \(name(asking))?"
+    }
+
+    private var isAsking: Binding<Bool> {
+        Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
     }
 
     /// The bar: where you are, and the way to the cameras, standby and settings.
