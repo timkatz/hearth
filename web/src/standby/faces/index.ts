@@ -37,7 +37,7 @@ export interface FaceChoice {
 const pick = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name }));
 
 const ART_CHOICES: FaceChoice[] = [
-  { id: "frame", name: "Frame", values: pick("None", "Black", "White", "Oak", "Walnut", "Gold"), initial: "none", part: "Picture" },
+  { id: "frame", name: "Frame", values: [...pick("None", "Black", "White", "Oak", "Walnut", "Gold"), { id: "bezel", name: "Screen edge" }], initial: "none", part: "Picture" },
   { id: "size", name: "Size", values: pick("Full screen", "Large", "Medium", "Small"), initial: "large", part: "Picture" },
   { id: "mat", name: "Mat", values: pick("None", "Narrow", "Medium", "Wide"), initial: "none", part: "Picture" },
   { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white", part: "Picture" },

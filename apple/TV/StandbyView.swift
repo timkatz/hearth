@@ -303,7 +303,7 @@ private struct ArtFace: View {
                             .frame(width: screen.size.width, height: screen.size.height)
                             .clipped()
                     } else {
-                        switch options["wall"] ?? "picture" {
+                        switch bezel ? "mat" : (options["wall"] ?? "picture") {
                         case "mat": matColor
                         case "dark": LinearGradient(colors: [Color(hex: 0x35322E), Color(hex: 0x1B1917)], startPoint: .top, endPoint: .bottom)
                         case "light": LinearGradient(colors: [Color(hex: 0xEDE8DF), Color(hex: 0xD8D2C6)], startPoint: .top, endPoint: .bottom)
@@ -375,13 +375,16 @@ private struct ArtFace: View {
             .background(matColor)
             .padding(frameWidth)
             .background(frameFill)
-            .shadow(color: .black.opacity(frameWidth > 0 || options["wall"] != "mat" ? (lightWall ? 0.3 : 0.6) : 0), radius: 40, y: 24)
+            .shadow(color: .black.opacity(!bezel && (frameWidth > 0 || options["wall"] != "mat") ? (lightWall ? 0.3 : 0.6) : 0), radius: 40, y: 24)
             .position(x: screen.width / 2, y: (screen.height - below) / 2 + (bare ? 0 : 20))
     }
 
     private var tint: Tint { Tint.named(layout.faces.first?.tint ?? "periwinkle") }
+    /// The screen's own edge as the frame: the mat runs out to it.
+    private var bezel: Bool { options["frame"] == "bezel" }
     private var matWidth: CGFloat {
-        switch options["mat"] {
+        switch options["mat"] ?? "none" {
+        case "none" where bezel: return 56
         case "narrow": return 28
         case "medium": return 56
         case "wide": return 100
@@ -399,7 +402,7 @@ private struct ArtFace: View {
     }
     /// Whether the wall is pale, so what is written on it must be dark.
     private var lightWall: Bool {
-        switch options["wall"] {
+        switch bezel ? "mat" : options["wall"] {
         case "light": return true
         case "mat": return !["charcoal", "black"].contains(options["matcolor"] ?? "white")
         default: return false

@@ -20,13 +20,16 @@
   const EVERY_MS: Record<string, number> = { "1-min": 60_000, "3-min": 3 * 60_000, "10-min": 10 * 60_000, "1-hour": 3600_000 };
   let o = $derived(context.options ?? {});
   let changeEveryMs = $derived(EVERY_MS[o.every ?? ""] ?? 3 * 60_000);
-  let frame = $derived(o.frame ?? "none");
-  let mat = $derived(o.mat ?? "none");
+  // "Screen edge": the screen's own bezel is the frame, and the mat runs out to it, as on a
+  // picture-frame television. It needs a mat, so one is given if none was chosen.
+  let bezel = $derived(o.frame === "bezel");
+  let frame = $derived(bezel ? "none" : (o.frame ?? "none"));
+  let mat = $derived(bezel && (o.mat ?? "none") === "none" ? "medium" : (o.mat ?? "none"));
   // "Mat" runs the mat's own color to the edges of the screen, the way a framed-art TV does:
   // the screen's bezel is the frame. It is styled as the light or the dark wall, by its color.
   const MAT_COLORS: Record<string, string> = { white: "#f8f7f3", cream: "#efe6d2", stone: "#b9b4aa", charcoal: "#3a3a3d", black: "#111113" };
   let matColor = $derived(o.matcolor ?? "white");
-  let wallMat = $derived((o.wall ?? "picture") === "mat");
+  let wallMat = $derived(bezel || (o.wall ?? "picture") === "mat");
   let wall = $derived(wallMat ? (["charcoal", "black"].includes(matColor) ? "dark" : "light") : (o.wall ?? "picture"));
   // The picture is hung as large as the wall allows, whatever size its file is. That needs
   // its proportions, which are known once it has loaded.
@@ -58,7 +61,7 @@
   let picture = $derived(work && hung?.of === work.image ? hung.src : undefined);
 </script>
 
-<div class="sb wall-{wall}" class:full={o.size === "full-screen"} data-part="Wall" style:--scale={scale} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
+<div class="sb wall-{wall}" class:full={o.size === "full-screen"} class:bezel={bezel} data-part="Wall" style:--scale={scale} style:background={wallMat ? MAT_COLORS[matColor] : undefined}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
     {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
@@ -335,5 +338,18 @@
     font-size: max(4cqh, 1rem);
     font-weight: 600;
     opacity: 0.8;
+  }
+  /* Screen edge: the mat is the wall itself, so it has no edge or shadow of its own. Only
+     the window cut in it shows, as a fine bevel round the picture. */
+  .bezel:not(.full) .frame,
+  .bezel:not(.full) .mat {
+    box-shadow: none;
+    background: none;
+  }
+  .bezel:not(.full) .work {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.18),
+      0 0 0 0.35cqh rgba(255, 255, 255, 0.55),
+      0 0.3cqh 0.8cqh 0.35cqh rgba(0, 0, 0, 0.18);
   }
 </style>

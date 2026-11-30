@@ -161,7 +161,7 @@ struct StandbyOptions: View {
             Section("Art face") {
                 Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } }), options: (collections).map { ($0.id, $0.name) })
                 Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("large", "Framed")])
-                Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) })
+                Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) } + [("bezel", "Screen edge")])
                 Choice("Mat", selection: artOption("mat", standby?.faces["art"]?.options?["mat"] ?? "none"), options: (["none", "narrow", "medium", "wide"]).map { ($0, $0.capitalized) })
                 Choice("Mat color", selection: artOption("matcolor", standby?.faces["art"]?.options?["matcolor"] ?? "white"), options: (["white", "cream", "stone", "charcoal", "black"]).map { ($0, $0.capitalized) })
                 Choice("Wall", selection: artOption("wall", standby?.faces["art"]?.options?["wall"] ?? "picture"), options: [("picture", "The picture, blurred")] + [("mat", "The mat, to the edges")] + (["dark", "light", "color", "black"]).map { ($0, $0.capitalized) })
