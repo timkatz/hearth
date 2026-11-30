@@ -346,8 +346,8 @@ private struct ArtFace: View {
                     Spacer(minLength: 40)
                     if options["corner"] != "nothing" {
                         Text(Format.time(date, hour24: layout.clock24 ?? false))
-                            .font(.system(size: 66 * labelScale, weight: .bold, design: options["labelstyle"] == "card" ? .serif : .rounded))
-                            .modifier(LabelPlate(style: options["labelstyle"] ?? "glass", floating: full || briefly, scale: labelScale))
+                            .font(.system(size: 66 * cornerScale, weight: .bold, design: options["labelstyle"] == "card" ? .serif : .rounded))
+                            .modifier(LabelPlate(style: options["labelstyle"] ?? "glass", floating: full || briefly, scale: cornerScale))
                     }
                 }
                 .foregroundStyle(lightWall && !full && !briefly ? Color(hex: 0x1D1B18) : .white)
@@ -494,8 +494,10 @@ private struct ArtFace: View {
         }
     }
 
-    private var labelScale: CGFloat {
-        switch options["labelsize"] {
+    private var labelScale: CGFloat { scale(options["labelsize"]) }
+    private var cornerScale: CGFloat { scale(options["cornersize"]) }
+    private func scale(_ size: String?) -> CGFloat {
+        switch size {
         case "small": return 0.8
         case "large": return 1.3
         case "extra-large": return 1.65
