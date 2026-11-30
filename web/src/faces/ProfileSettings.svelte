@@ -3,6 +3,7 @@
   // this person keeps a separate layout in each.
   import { loadBoard } from "../lib/board.svelte";
   import Avatar from "../lib/Avatar.svelte";
+  import PhotoCrop from "./PhotoCrop.svelte";
   import { CHARACTERS, editPeople, profile, uploadPhoto } from "../lib/profile.svelte";
 
   let me = $derived(profile.known?.people.find((p) => p.id === profile.person));
@@ -22,9 +23,17 @@
     pin = "";
   }
   let choosingPicture = $state(false);
-  async function photo(event: Event) {
-    const file = (event.currentTarget as HTMLInputElement).files?.[0];
-    if (file && me) note = await uploadPhoto(me.id, file);
+  // a chosen photograph is first placed and sized within the circle, then sent
+  let chosen = $state<File | null>(null);
+  function photo(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    chosen = input.files?.[0] ?? null;
+    input.value = ""; // so choosing the same photograph again is noticed
+    choosingPicture = false;
+  }
+  async function usePhoto(picture: Blob) {
+    if (me) note = await uploadPhoto(me.id, new File([picture], "picture.jpg", { type: "image/jpeg" }));
+    chosen = null;
   }
   async function addPlace() {
     if (!place.trim()) return;
@@ -49,6 +58,9 @@
       <button class="plain" onclick={() => (choosingPicture = !choosingPicture)}>Choose a character</button>
       <label class="plain upload">Use a photo<input type="file" accept="image/*" onchange={photo} /></label>
     </div>
+    {#if chosen}
+      <PhotoCrop file={chosen} onuse={usePhoto} oncancel={() => (chosen = null)} />
+    {/if}
     {#if choosingPicture}
       <div class="characters">
         {#each CHARACTERS as character (character)}
