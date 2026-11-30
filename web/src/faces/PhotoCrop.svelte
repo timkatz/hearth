@@ -64,7 +64,7 @@
     <span>Size</span>
     <input type="range" min="1" max="4" step="0.01" bind:value={zoom} aria-label="Size of the photograph" />
   </label>
-  <p>Drag the photograph to place it. What is inside the circle becomes your picture.</p>
+  <p>Drag to position. The circle is what gets kept.</p>
   <div class="buttons">
     <button class="plain" onclick={oncancel}>Cancel</button>
     <button class="plain use" disabled={busy} onclick={use}>Use this picture</button>
@@ -120,7 +120,8 @@
     gap: 0.8rem;
     width: min(100%, 20rem);
     color: var(--label-2, rgba(255, 255, 255, 0.6));
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
   }
   .zoom input {
     flex: 1;
@@ -129,7 +130,9 @@
   p {
     margin: 0;
     color: var(--label-2, rgba(255, 255, 255, 0.6));
-    font-size: 0.9rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    max-width: 22rem;
     text-align: center;
   }
   .buttons {
@@ -137,13 +140,17 @@
     gap: 0.6rem;
   }
   .plain {
+    flex: none;
+    min-width: 8rem;
     min-height: 2.875rem;
-    padding: 0 1.1rem;
+    padding: 0 1.25rem;
     border-radius: var(--r-control, 0.85rem);
     background: var(--fill, rgba(255, 255, 255, 0.1));
+    font-size: 0.9375rem;
     font-weight: 600;
+    white-space: nowrap;
   }
-  .use {
+  .crop .plain.use {
     background: var(--accent, #0a84ff);
     color: #fff;
   }
