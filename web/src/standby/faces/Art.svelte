@@ -559,4 +559,18 @@
     --room-h: calc(100cqh - 2 * var(--pad) - 2 * var(--lift));
     bottom: calc(var(--pad) + var(--lift) + (var(--room-h) - var(--pic-h)) / 2 + 2.5cqh);
   }
+  /* The corner is built to the label's measure: with a line under it, the time is set so the
+     two lines stand as tall as a title and its painter; on plates, both plates are made
+     the same height, whatever each holds. */
+  .time:not(:only-child) {
+    font-size: max(4.8cqh, 1.1rem);
+  }
+  .sb:is(.full, .floats) .foot {
+    align-items: stretch;
+  }
+  .sb:is(.full, .floats) :is(.caption, .corner) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
 </style>
