@@ -71,6 +71,10 @@ final class AppModel {
         standby = false
     }
 
+    func startStandby() {
+        standby = true
+    }
+
     func checkIdle() {
         guard let seconds = layout?.standby.idleSeconds, seconds > 0, !standby else { return }
         if Date.now.timeIntervalSince(lastActivity) >= Double(seconds) { standby = true }
@@ -84,13 +88,17 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if let layout = model.layout, let face = layout.faces.first {
-                HomeView(layout: layout, face: face)
-                    .disabled(model.standby) // so a press that wakes the screen can't also flip a light
+                if !model.standby {
+                    // Not drawn under standby: a press that wakes the screen can't also flip a light.
+                    HomeView(layout: layout, face: face)
+                } else {
+                    Color.black.ignoresSafeArea()
+                }
                 if model.standby {
                     StandbyView(layout: layout)
                         .transition(.opacity)
                 }
-            } else if starting {
+            } else if starting || (!model.savedAddress.isEmpty && model.api == nil && model.problem == nil) {
                 Color.black.ignoresSafeArea()
             } else {
                 SetupView()

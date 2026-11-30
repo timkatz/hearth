@@ -39,16 +39,20 @@ struct Widget: Decodable, Identifiable, Equatable, Sendable {
 struct Face: Decodable, Equatable, Sendable {
     let id: String
     let tint: String
+    let pattern: String
+    let glass: String
     let columns: Int
     let rows: Int
     let widgets: [Widget]
 
-    enum CodingKeys: String, CodingKey { case id, tint, columns, rows, widgets }
+    enum CodingKeys: String, CodingKey { case id, tint, pattern, glass, columns, rows, widgets }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         tint = try c.decodeIfPresent(String.self, forKey: .tint) ?? "periwinkle"
+        pattern = try c.decodeIfPresent(String.self, forKey: .pattern) ?? "folds"
+        glass = try c.decodeIfPresent(String.self, forKey: .glass) ?? "standard"
         columns = try c.decodeIfPresent(Int.self, forKey: .columns) ?? 6
         rows = try c.decodeIfPresent(Int.self, forKey: .rows) ?? 4
         widgets = try c.decode([Widget].self, forKey: .widgets)
@@ -92,6 +96,13 @@ struct BoardLayout: Decodable, Equatable, Sendable {
         }
         return ids.sorted()
     }
+}
+
+/// An entity as the picker lists it: just enough to name it.
+struct NamedEntity: Decodable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let state: String
 }
 
 struct EnergyDay: Decodable, Sendable {

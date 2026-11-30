@@ -31,3 +31,26 @@ targets:
         TARGETED_DEVICE_FAMILY: "3"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+  # Drives the app with the remote in the simulator, against the sample home.
+  HearthTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources: [TVUITests]
+    dependencies:
+      - target: HearthTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(HEARTH_BUNDLE_PREFIX).hearth.tv.uitests
+        TEST_TARGET_NAME: HearthTV
+schemes:
+  HearthTV:
+    build:
+      targets:
+        HearthTV: all
+        HearthTVUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [HearthTVUITests]

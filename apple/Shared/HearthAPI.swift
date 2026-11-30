@@ -53,5 +53,10 @@ struct HearthAPI: Sendable {
     /// Hearth's own weather, when a place has been chosen for it in Settings.
     func weather() async throws -> Entity? { try await get(Entity?.self, "api/weather") }
 
+    /// Every camera the home has, whether or not it is on the home face.
+    func cameras() async throws -> [NamedEntity] {
+        try await get([NamedEntity].self, "api/entities").filter { $0.id.hasPrefix("camera.") && $0.state != "unavailable" }
+    }
+
     func cameraStill(_ entity: String, tick: Int) -> URL { url("api/camera", ["entity": entity, "t": String(tick)]) }
 }

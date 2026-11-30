@@ -1,102 +1,73 @@
 import SwiftUI
 
-/// One tile: what it shows, and what pressing it does.
+/// One tile: what a widget shows on the home face.
 struct TileView: View {
     @Environment(AppModel.self) private var model
     let widget: Widget
     let layout: BoardLayout
     let tint: Tint
-
-    @State private var confirming = false
-    @State private var adjusting = false
+    let glass: Glass
+    let focused: Bool
 
     /// A scene has no real state (Home Assistant reports when it last ran, or "unknown"), so it
     /// counts as reachable whenever it exists.
     private var entity: Entity? {
-        widget.type == "scene" ? model.home.entity(widget.entity).flatMap { $0.state == "unavailable" ? nil : $0 } : model.home.live(widget.entity)
+        widget.type == "scene"
+            ? model.home.entity(widget.entity).flatMap { $0.state == "unavailable" ? nil : $0 }
+            : model.home.live(widget.entity)
     }
     private var title: String { widget.name ?? model.home.entity(widget.entity)?.name ?? "" }
 
-    /// Lit tiles turn white: a light or fan that is on, a door that is open.
+    /// Lit tiles turn white: a light or fan that is on.
     private var lit: Bool {
         guard let entity else { return false }
         switch widget.type {
         case "light", "fan": return entity.state == "on"
-        case "lock": return entity.state == "unlocked"
-        case "cover": return entity.state == "open"
-        case "media": return entity.state == "playing"
-        case "vacuum": return entity.state == "cleaning"
         default: return false
         }
     }
 
+    private var analogClock: Bool { widget.type == "clock" && (widget.style ?? "analog") != "digital" && widget.style != "date" && widget.style != "words" }
+
     var body: some View {
-        Button(action: press) {
+        TileChrome(lit: lit, ink: tint.ink, glass: glass, bare: analogClock, focused: focused) {
             content
         }
-        .buttonStyle(TileStyle(lit: lit, ink: tint.ink))
-        .alert(confirmTitle, isPresented: $confirming) {
-            Button(confirmAction, role: .destructive, action: confirmed)
-            Button("Cancel", role: .cancel) {}
-        }
-        .sheet(isPresented: $adjusting) {
-            if let id = widget.entity { ClimateSheet(entityID: id, title: title) }
-        }
     }
-
-    // MARK: Pressing
-
-    private func press() {
-        model.touch()
-        guard let entity else { return }
-        switch widget.type {
-        case "light", "fan": model.home.call(entity.id, "toggle")
-        case "scene": model.home.call(entity.id, "turn_on")
-        case "media": model.home.call(entity.id, "media_play_pause")
-        case "vacuum": model.home.call(entity.id, entity.state == "cleaning" ? "return_to_base" : "start")
-        // Securing is one press. Opening a door or unlocking asks first.
-        case "lock": if entity.state == "locked" { confirming = true } else { model.home.call(entity.id, "lock") }
-        case "cover": if entity.state == "closed" { confirming = true } else { model.home.call(entity.id, "close_cover") }
-        case "climate": adjusting = true
-        default: break
-        }
-    }
-
-    private var confirmTitle: String { widget.type == "lock" ? "Unlock \(title)?" : "Open \(title)?" }
-    private var confirmAction: String { widget.type == "lock" ? "Unlock" : "Open" }
-
-    private func confirmed() {
-        guard let id = widget.entity else { return }
-        model.home.call(id, widget.type == "lock" ? "unlock" : "open_cover")
-    }
-
-    // MARK: Showing
 
     @ViewBuilder
     private var content: some View {
         switch widget.type {
-        case "clock": ClockTile()
+        case "clock": ClockTile(style: widget.style ?? "analog")
         case "climate": ClimateTile(entity: entity, title: title)
-        case "energy": EnergyTile(title: widget.name ?? "Energy")
-        case "weather": WeatherTile(entity: model.home.live(widget.entity ?? layout.context.weather), wide: widget.w > 1)
-        case "list": ListTile(entityID: widget.entity, title: title)
+        case "energy": EnergyTile(title: widget.name ?? "Energy", tall: widget.h > 1)
+        case "weather": WeatherTile(entity: model.home.live(widget.entity ?? layout.context.weather), wide: widget.w > 1, tall: widget.h > 1)
+        case "list": ListTile(entityID: widget.entity, title: title, tall: widget.h > 1)
         case "calendar": CalendarTile(entityID: widget.entity)
         case "camera": CameraTile(entityID: widget.entity, title: title)
+        case "media": MediaTile(entity: entity, title: title)
         default: SimpleTile(symbol: symbol, title: title, state: stateText)
         }
     }
 
     private var symbol: String {
         switch widget.type {
-        case "light": return lit ? "lightbulb.fill" : "lightbulb"
+        case "light": return "lightbulb.fill"
         case "lock": return entity?.state == "unlocked" ? "lock.open.fill" : "lock.fill"
-        case "cover": return "door.garage.closed"
+        case "cover": return entity?.state == "open" ? "door.garage.open" : "door.garage.closed"
         case "fan": return "fan.fill"
         case "vacuum": return "robotic.vacuum.fill"
-        case "scene": return "sparkles"
-        case "media": return entity?.state == "playing" ? "pause.fill" : "play.fill"
+        case "scene": return sceneSymbol
         default: return "square.grid.2x2.fill"
         }
+    }
+
+    /// A scene named for the night or the morning gets a moon or a sun.
+    private var sceneSymbol: String {
+        let words = title.lowercased()
+        if words.contains("night") || words.contains("off") || words.contains("sleep") { return "moon.fill" }
+        if words.contains("morning") || words.contains("on") || words.contains("day") { return "sun.max.fill" }
+        return "sparkles"
     }
 
     private var stateText: String {
@@ -111,9 +82,9 @@ struct TileView: View {
             if let speed = entity.attributes["percentage"]?.double { return "\(Int(speed.rounded()))%" }
             return "On"
         case "scene": return "Scene"
-        case "media":
-            if entity.state == "playing", let song = entity.attributes["media_title"]?.string { return song }
-            return entity.state == "playing" ? "Playing" : "Not playing"
+        case "vacuum":
+            let battery = entity.attributes["battery_level"]?.double.map { " · \(Int($0))%" } ?? ""
+            return Format.condition(entity.state) + battery
         default:
             return Format.condition(entity.state)
         }
@@ -127,41 +98,108 @@ struct SimpleTile: View {
     let state: String
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             Image(systemName: symbol)
-                .font(.system(size: 52, weight: .semibold))
-            VStack(spacing: 2) {
+                .font(.system(size: 50, weight: .semibold))
+                .frame(height: 56)
+            VStack(spacing: 3) {
                 Text(title)
-                    .font(.system(size: 29, weight: .bold))
+                    .font(.system(size: 27, weight: .bold))
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.75)
                 Text(state)
-                    .font(.system(size: 26))
+                    .font(.system(size: 25))
                     .opacity(0.75)
                     .lineLimit(1)
             }
         }
-        .padding(18)
+        .padding(16)
     }
 }
 
+/// The clock, in the style chosen for the widget: a dial, or the time in figures.
 struct ClockTile: View {
     @Environment(AppModel.self) private var model
+    let style: String
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { moment in
-            VStack(spacing: 4) {
-                Text(moment.date.formatted(.dateTime.weekday(.wide)))
-                    .font(.system(size: 26, weight: .semibold))
-                    .opacity(0.75)
-                Text(Format.time(moment.date, hour24: model.layout?.clock24 ?? false))
-                    .font(.system(size: 68, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
+            switch style {
+            case "digital", "words":
+                VStack(spacing: 4) {
+                    Text(moment.date.formatted(.dateTime.weekday(.wide)))
+                        .font(.system(size: 25, weight: .semibold))
+                        .opacity(0.75)
+                    Text(Format.time(moment.date, hour24: model.layout?.clock24 ?? false))
+                        .font(.system(size: 68, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                }
+                .padding(14)
+            case "date":
+                VStack(spacing: 0) {
+                    Text(moment.date.formatted(.dateTime.weekday(.wide)))
+                        .font(.system(size: 25, weight: .semibold))
+                        .opacity(0.75)
+                    Text(moment.date.formatted(.dateTime.day()))
+                        .font(.system(size: 92, weight: .semibold, design: .rounded))
+                        .minimumScaleFactor(0.6)
+                    Text(Format.time(moment.date, hour24: model.layout?.clock24 ?? false))
+                        .font(.system(size: 26, weight: .semibold))
+                        .opacity(0.85)
+                }
+                .padding(10)
+            default:
+                Dial(date: moment.date, numerals: style == "numerals")
+                    .padding(6)
             }
-            .padding(14)
+        }
+    }
+
+    /// A round piece of glass with ticks and three hands.
+    private struct Dial: View {
+        let date: Date
+        let numerals: Bool
+
+        var body: some View {
+            Canvas { context, size in
+                let side = min(size.width, size.height)
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let radius = side / 2
+                let face = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: side, height: side))
+                context.fill(face, with: .linearGradient(Gradient(colors: [.white.opacity(0.3), .white.opacity(0.08)]), startPoint: CGPoint(x: center.x - radius, y: center.y - radius), endPoint: CGPoint(x: center.x + radius, y: center.y + radius)))
+                context.stroke(face, with: .color(.white.opacity(0.55)), lineWidth: 1.5)
+
+                func point(_ turn: Double, _ reach: Double) -> CGPoint {
+                    let angle = turn * 2 * .pi - .pi / 2
+                    return CGPoint(x: center.x + cos(angle) * radius * reach, y: center.y + sin(angle) * radius * reach)
+                }
+                func line(_ turn: Double, from: Double, to: Double, width: CGFloat, color: Color = .white) {
+                    var path = Path()
+                    path.move(to: point(turn, from))
+                    path.addLine(to: point(turn, to))
+                    context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
+                }
+                for hour in 0..<12 where !(numerals && hour % 3 == 0) {
+                    line(Double(hour) / 12, from: 0.76, to: 0.9, width: side * 0.022)
+                }
+                if numerals {
+                    for (hour, text) in [(0, "12"), (3, "3"), (6, "6"), (9, "9")] {
+                        context.draw(Text(text).font(.system(size: side * 0.17, weight: .bold, design: .rounded)).foregroundStyle(.white), at: point(Double(hour) / 12, 0.74))
+                    }
+                }
+                let calendar = Calendar.current
+                let second = Double(calendar.component(.second, from: date))
+                let minute = Double(calendar.component(.minute, from: date)) + second / 60
+                let hour = Double(calendar.component(.hour, from: date) % 12) + minute / 60
+                line(hour / 12, from: 0, to: 0.5, width: side * 0.042)
+                line(minute / 60, from: 0, to: 0.8, width: side * 0.03)
+                line(second / 60, from: -0.14, to: 0.86, width: side * 0.008)
+                context.fill(Path(ellipseIn: CGRect(x: center.x - side * 0.024, y: center.y - side * 0.024, width: side * 0.048, height: side * 0.048)), with: .color(.white))
+            }
+            .aspectRatio(1, contentMode: .fit)
         }
     }
 }
@@ -171,20 +209,25 @@ struct ClimateTile: View {
     let title: String
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
             Text(Format.degrees(entity?.attributes["temperature"] ?? entity?.attributes["current_temperature"]).replacingOccurrences(of: "°", with: ""))
-                .font(.system(size: 190, weight: .medium, design: .rounded))
+                .font(.system(size: 210, weight: .medium, design: .rounded))
                 .minimumScaleFactor(0.4)
                 .lineLimit(1)
-            Text(title)
-                .font(.system(size: 30, weight: .bold))
-                .lineLimit(1)
-            Text(detail)
-                .font(.system(size: 26))
-                .opacity(0.75)
-                .lineLimit(1)
+                .frame(maxHeight: .infinity)
+            HStack {
+                Image(systemName: "chevron.down").font(.system(size: 30, weight: .bold))
+                Spacer()
+                VStack(spacing: 2) {
+                    Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
+                    Text(detail).font(.system(size: 25)).opacity(0.75).lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.up").font(.system(size: 30, weight: .bold))
+            }
         }
-        .padding(22)
+        .padding(.horizontal, 30)
+        .padding(.vertical, 26)
     }
 
     private var detail: String {
@@ -195,45 +238,94 @@ struct ClimateTile: View {
     }
 }
 
+/// What is playing, with the transport beneath it. Pressing plays or pauses.
+struct MediaTile: View {
+    let entity: Entity?
+    let title: String
+
+    var body: some View {
+        let playing = entity?.state == "playing"
+        VStack(spacing: 18) {
+            VStack(spacing: 2) {
+                Text(playing ? (entity?.attributes["media_title"]?.string ?? "Playing") : "Not playing")
+                    .font(.system(size: 28, weight: .bold))
+                    .lineLimit(1)
+                Text(title)
+                    .font(.system(size: 25))
+                    .opacity(0.75)
+                    .lineLimit(1)
+            }
+            HStack(spacing: 44) {
+                Image(systemName: "backward.fill").font(.system(size: 30))
+                Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 42))
+                Image(systemName: "forward.fill").font(.system(size: 30))
+            }
+        }
+        .padding(18)
+    }
+}
+
 struct WeatherTile: View {
     let entity: Entity?
     let wide: Bool
+    let tall: Bool
 
     var body: some View {
         if let entity {
-            HStack(spacing: 26) {
-                HStack(spacing: 16) {
+            let days = Array((entity.attributes["forecast"]?.array ?? []).dropFirst().prefix(tall ? 5 : 3))
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 18) {
                     Image(systemName: Format.weatherSymbol(entity.state))
                         .symbolRenderingMode(.multicolor)
-                        .font(.system(size: 60))
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(Format.degrees(entity.attributes["temperature"]))
-                            .font(.system(size: 64, weight: .semibold, design: .rounded))
-                        Text(Format.condition(entity.state))
-                            .font(.system(size: 24))
-                            .opacity(0.75)
-                            .lineLimit(1)
+                        .font(.system(size: 58))
+                    Text(Format.degrees(entity.attributes["temperature"]))
+                        .font(.system(size: 70, weight: .semibold, design: .rounded))
+                    if wide {
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(entity.name).font(.system(size: 27, weight: .bold)).lineLimit(1)
+                            Text(Format.condition(entity.state)).font(.system(size: 24)).opacity(0.75).lineLimit(1)
+                        }
                     }
                 }
-                if wide, let days = entity.attributes["forecast"]?.array {
+                if wide && tall {
+                    HStack {
+                        fact("Feels like", Format.degrees(entity.attributes["apparent_temperature"]))
+                        Spacer()
+                        fact("Humidity", entity.attributes["humidity"]?.double.map { "\(Int($0))%" } ?? "--")
+                        Spacer()
+                        fact("Wind", entity.attributes["wind_speed"]?.double.map { "\(Int($0)) \(entity.attributes["wind_speed_unit"]?.string ?? "")" } ?? "--")
+                    }
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
+                }
+                if wide && tall && !days.isEmpty {
                     Spacer(minLength: 0)
-                    ForEach(Array(days.dropFirst().prefix(3).enumerated()), id: \.offset) { _, day in
-                        VStack(spacing: 6) {
-                            Text(weekday(day["date"]?.string))
-                                .font(.system(size: 22, weight: .semibold))
-                                .opacity(0.75)
-                            Image(systemName: Format.weatherSymbol(day["condition"]?.string ?? ""))
-                                .symbolRenderingMode(.multicolor)
-                                .font(.system(size: 30))
-                            Text(Format.degrees(day["high"]))
-                                .font(.system(size: 24, weight: .semibold))
+                    HStack {
+                        ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+                            if index > 0 { Spacer(minLength: 0) }
+                            VStack(spacing: 6) {
+                                Text(weekday(day["date"]?.string)).font(.system(size: 23, weight: .semibold)).opacity(0.75)
+                                Image(systemName: Format.weatherSymbol(day["condition"]?.string ?? "")).symbolRenderingMode(.multicolor).font(.system(size: 30))
+                                Text(Format.degrees(day["high"])).font(.system(size: 25, weight: .semibold))
+                                Text(Format.degrees(day["low"])).font(.system(size: 23)).opacity(0.65)
+                            }
                         }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: wide ? .topLeading : .center)
             .padding(24)
         } else {
             SimpleTile(symbol: "cloud.sun.fill", title: "Weather", state: "Choose a place in Settings")
+        }
+    }
+
+    private func fact(_ name: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(.system(size: 22, weight: .semibold)).opacity(0.72)
+            Text(value).font(.system(size: 34, weight: .semibold, design: .rounded))
         }
     }
 
@@ -243,35 +335,39 @@ struct WeatherTile: View {
     }
 }
 
+/// Today's energy. Two rows tall, it draws where the energy went: solar at the top, the grid
+/// and the home either side, the battery below, joined in the colors of each flow.
 struct EnergyTile: View {
     @Environment(AppModel.self) private var model
     let title: String
+    let tall: Bool
     @State private var day: EnergyDay?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.system(size: 30, weight: .bold))
+                Text(title).font(.system(size: 28, weight: .bold))
                 Text("Today").font(.system(size: 24)).opacity(0.75)
             }
-            Spacer(minLength: 0)
             if let day {
-                Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 18) {
-                    GridRow {
-                        figure("sun.max.fill", .yellow, day.solar, "Solar")
-                        figure("house.fill", .white, day.home, "Home")
-                    }
-                    GridRow {
-                        figure("arrow.down", .cyan, day.gridIn, "From grid")
-                        figure("arrow.up", .mint, day.gridOut, "To grid")
+                if tall {
+                    Flow(day: day)
+                } else {
+                    Spacer(minLength: 0)
+                    HStack {
+                        figure(day.solar, "Solar"); Spacer()
+                        figure(day.home, "Home"); Spacer()
+                        figure(day.gridIn, "From grid"); Spacer()
+                        figure(day.gridOut, "To grid")
                     }
                 }
             } else {
+                Spacer(minLength: 0)
                 Text("Reading…").font(.system(size: 24)).opacity(0.6)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(26)
+        .padding(24)
         .task {
             while !Task.isCancelled {
                 if let api = model.api, let fresh = try? await api.energy() { day = fresh }
@@ -280,19 +376,71 @@ struct EnergyTile: View {
         }
     }
 
-    private func figure(_ symbol: String, _ color: Color, _ value: Double, _ name: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 38)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(Format.number(value)) kWh")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(name).font(.system(size: 22)).opacity(0.75)
+    private func figure(_ value: Double, _ name: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Format.number(value)).font(.system(size: 40, weight: .bold, design: .rounded))
+            Text(name).font(.system(size: 21, weight: .semibold)).opacity(0.75)
+        }
+    }
+
+    private struct Flow: View {
+        let day: EnergyDay
+        private let solar = Color(hex: 0xFFB340)
+        private let grid = Color(hex: 0x6E9BFF)
+        private let battery = Color(hex: 0x5DD6B4)
+        private let pink = Color(hex: 0xFF7EB6)
+        private let purple = Color(hex: 0xB98CFF)
+
+        var body: some View {
+            GeometryReader { geometry in
+                let size = geometry.size
+                let node = min(size.width, size.height) * 0.27
+                let top = CGPoint(x: size.width / 2, y: node * 0.62)
+                let left = CGPoint(x: size.width * 0.5 - node * 1.55, y: size.height * 0.56)
+                let right = CGPoint(x: size.width * 0.5 + node * 1.55, y: size.height * 0.56)
+                let bottom = CGPoint(x: size.width / 2, y: size.height - node * 0.78)
+                ZStack {
+                    Canvas { context, _ in
+                        func curve(_ from: CGPoint, _ to: CGPoint, _ control: CGPoint, _ color: Color) {
+                            var path = Path()
+                            path.move(to: from)
+                            path.addQuadCurve(to: to, control: control)
+                            context.stroke(path, with: .color(color), lineWidth: 3)
+                        }
+                        let r = node / 2
+                        curve(CGPoint(x: top.x - r * 0.5, y: top.y + r * 0.85), CGPoint(x: left.x + r, y: left.y - r * 0.2), CGPoint(x: top.x - r * 0.6, y: left.y - r * 0.2), purple)
+                        curve(CGPoint(x: top.x + r * 0.5, y: top.y + r * 0.85), CGPoint(x: right.x - r, y: right.y - r * 0.2), CGPoint(x: top.x + r * 0.6, y: right.y - r * 0.2), solar)
+                        curve(CGPoint(x: top.x, y: top.y + r), CGPoint(x: bottom.x, y: bottom.y - r), CGPoint(x: top.x, y: (top.y + bottom.y) / 2), pink)
+                        curve(CGPoint(x: left.x + r, y: left.y + r * 0.1), CGPoint(x: right.x - r, y: right.y + r * 0.1), CGPoint(x: size.width / 2, y: left.y + r * 0.1), grid)
+                        curve(CGPoint(x: bottom.x + r * 0.5, y: bottom.y - r * 0.85), CGPoint(x: right.x - r, y: right.y + r * 0.35), CGPoint(x: bottom.x + r * 0.6, y: right.y + r * 0.35), battery)
+                    }
+                    bubble(at: top, size: node, color: solar, lines: [Format.number(day.solar)], unit: "kWh", name: "Solar", above: true)
+                    bubble(at: left, size: node, color: grid, lines: ["↓ " + Format.number(day.gridIn), "↑ " + Format.number(day.gridOut)], unit: nil, name: "Grid", above: false)
+                    bubble(at: right, size: node, color: .white, lines: [Format.number(day.home)], unit: "kWh", name: "Home", above: false)
+                    bubble(at: bottom, size: node, color: battery, lines: ["↓ " + Format.number(day.batteryIn), "↑ " + Format.number(day.batteryOut)], unit: nil, name: "Battery", above: false)
+                }
             }
+        }
+
+        private func bubble(at point: CGPoint, size: CGFloat, color: Color, lines: [String], unit: String?, name: String, above: Bool) -> some View {
+            ZStack {
+                Circle().fill(Color.black.opacity(0.22))
+                Circle().strokeBorder(color, lineWidth: 3.5)
+                VStack(spacing: -2) {
+                    ForEach(lines, id: \.self) { line in
+                        Text(line).font(.system(size: size * (lines.count > 1 ? 0.2 : 0.27), weight: .bold, design: .rounded))
+                    }
+                    if let unit { Text(unit).font(.system(size: size * 0.15, weight: .semibold)).opacity(0.8) }
+                }
+            }
+            .frame(width: size, height: size)
+            .overlay(alignment: above ? .top : .bottom) {
+                Text(name)
+                    .font(.system(size: size * 0.17, weight: .semibold))
+                    .fixedSize()
+                    .offset(y: above ? -size * 0.24 : size * 0.24)
+            }
+            .position(point)
         }
     }
 }
@@ -301,23 +449,29 @@ struct ListTile: View {
     @Environment(AppModel.self) private var model
     let entityID: String?
     let title: String
+    let tall: Bool
     @State private var items: [ListItem] = []
 
     var body: some View {
         let open = items.filter { !$0.done }
-        VStack(alignment: .leading, spacing: 10) {
-            Label {
+        let shown = Array((open + items.filter(\.done)).prefix(tall ? 6 : 2))
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                Image(systemName: "list.bullet").font(.system(size: 30, weight: .bold))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                    Text(open.isEmpty ? "All done" : "\(open.count) to get").font(.system(size: 22)).opacity(0.75)
+                    Text(title).font(.system(size: 27, weight: .bold)).lineLimit(1)
+                    Text(open.isEmpty ? "All done" : "\(open.count) to get").font(.system(size: 23)).opacity(0.75)
                 }
-            } icon: {
-                Image(systemName: "checklist").font(.system(size: 30, weight: .semibold))
             }
-            ForEach(open.prefix(5)) { item in
-                Label(item.title, systemImage: "circle")
-                    .font(.system(size: 26, weight: .medium))
-                    .lineLimit(1)
+            ForEach(shown) { item in
+                HStack(spacing: 14) {
+                    Image(systemName: item.done ? "circle.fill" : "circle").font(.system(size: 28))
+                    Text(item.title)
+                        .font(.system(size: 27, weight: .semibold))
+                        .strikethrough(item.done)
+                        .opacity(item.done ? 0.6 : 1)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -340,7 +494,7 @@ struct CalendarTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Upcoming", systemImage: "calendar")
-                .font(.system(size: 28, weight: .bold))
+                .font(.system(size: 27, weight: .bold))
             if events.isEmpty {
                 Text("Nothing coming up").font(.system(size: 24)).opacity(0.7)
             }
@@ -364,67 +518,52 @@ struct CalendarTile: View {
     }
 }
 
-/// A fresh picture every few seconds.
-struct CameraTile: View {
+/// A camera's picture, refreshed on a beat. The last picture stays up while the next loads,
+/// so it never blinks to black.
+struct CameraPicture: View {
     @Environment(AppModel.self) private var model
     let entityID: String?
-    let title: String
+    let every: Double
+    let fill: Bool
+    @State private var picture: UIImage?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 5)) { moment in
-            ZStack(alignment: .bottomLeading) {
-                Color.black
+        ZStack {
+            Color.black
+            if let picture {
+                Image(uiImage: picture)
+                    .resizable()
+                    .aspectRatio(contentMode: fill ? .fill : .fit)
+            }
+        }
+        .task(id: entityID) {
+            while !Task.isCancelled {
                 if let api = model.api, let entityID {
-                    AsyncImage(url: api.cameraStill(entityID, tick: Int(moment.date.timeIntervalSince1970 / 5))) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: {
-                        Color.black
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
+                    let url = api.cameraStill(entityID, tick: Int(Date.now.timeIntervalSince1970 * 10))
+                    if let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) { picture = image }
                 }
-                Text(title)
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(.black.opacity(0.5), in: Capsule())
-                    .padding(16)
+                try? await Task.sleep(for: .seconds(every))
             }
         }
     }
 }
 
-/// Raise or lower a thermostat's target, a degree at a time.
-struct ClimateSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let entityID: String
+struct CameraTile: View {
+    let entityID: String?
     let title: String
 
     var body: some View {
-        let entity = model.home.entity(entityID)
-        let target = entity?.attributes["temperature"]?.double
-        VStack(spacing: 44) {
-            Text(title).font(.title2.weight(.bold))
-            HStack(spacing: 60) {
-                Button { change(by: -1) } label: { Image(systemName: "minus").font(.system(size: 44, weight: .bold)) }
-                Text(target.map { "\(Int($0.rounded()))°" } ?? "--")
-                    .font(.system(size: 180, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                Button { change(by: 1) } label: { Image(systemName: "plus").font(.system(size: 44, weight: .bold)) }
-            }
-            .disabled(target == nil)
-            if let inside = entity?.attributes["current_temperature"]?.double {
-                Text("\(Int(inside.rounded()))° inside").font(.title3).foregroundStyle(.secondary)
-            }
-            Button("Done") { dismiss() }
+        ZStack(alignment: .bottomLeading) {
+            CameraPicture(entityID: entityID, every: 5, fill: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+            Text(title)
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(.black.opacity(0.5), in: Capsule())
+                .padding(16)
         }
-    }
-
-    private func change(by step: Double) {
-        model.touch()
-        guard let target = model.home.entity(entityID)?.attributes["temperature"]?.double else { return }
-        model.home.call(entityID, "set_temperature", data: ["temperature": target + step])
     }
 }
