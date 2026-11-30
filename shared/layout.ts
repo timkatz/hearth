@@ -62,6 +62,17 @@ export const Layout = z.object({
     hide: z.array(z.string()).default([]),
     // Which collection of paintings the Art face shows.
     art: z.string().default("vangogh"),
+    // Playlists of paintings chosen by hand. The Art face shows one as "playlist:<id>".
+    // Each work is kept whole, so a playlist outlives changes to the museums' collections.
+    playlists: z
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          works: z.array(z.object({ title: z.string(), artist: z.string(), date: z.string(), image: z.string(), link: z.string(), ratio: z.number().optional() })),
+        }),
+      )
+      .default([]),
     // Each face's own choices, by face id. Anything a face leaves unset follows the settings above.
     faces: z
       .record(

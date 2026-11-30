@@ -19,7 +19,7 @@ export interface KeptImage {
 const fetching = new Map<string, Promise<KeptImage | null>>();
 
 /** The kept copy of a museum image, fetching it first if need be. Null if it can't be had. */
-export function keptImage(address: string): Promise<KeptImage | null> {
+export function keptImage(address: string, widest = WIDEST): Promise<KeptImage | null> {
   let url: URL;
   try {
     url = new URL(address);
@@ -27,21 +27,31 @@ export function keptImage(address: string): Promise<KeptImage | null> {
     return Promise.resolve(null);
   }
   if (url.protocol !== "https:" || !HOSTS.includes(url.hostname)) return Promise.resolve(null);
-  const pending = fetching.get(url.href) ?? keep(url).finally(() => fetching.delete(url.href));
-  fetching.set(url.href, pending);
+  const key = `${widest} ${url.href}`;
+  const pending = fetching.get(key) ?? keep(url, widest).finally(() => fetching.delete(key));
+  fetching.set(key, pending);
   return pending;
 }
 
-async function keep(url: URL): Promise<KeptImage | null> {
-  const file = join(DIR, `v2-${Bun.hash(url.href).toString(36)}.jpg`);
+async function keep(url: URL, widest: number): Promise<KeptImage | null> {
+  // a smaller copy (for a page of thumbnails) is made from the kept one, not fetched again
+  const file = join(DIR, `v2-${Bun.hash(url.href).toString(36)}${widest === WIDEST ? "" : `-${widest}`}.jpg`);
   try {
     if (!(await Bun.file(file).exists())) {
-      const response = await fetch(url, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
-      if (!response?.ok) return null;
+      let source: Buffer | string;
+      if (widest === WIDEST) {
+        const response = await fetch(url, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
+        if (!response?.ok) return null;
+        source = Buffer.from(await response.arrayBuffer());
+      } else {
+        const full = await keptImage(url.href);
+        if (!full) return null;
+        source = full.file;
+      }
       await mkdir(DIR, { recursive: true });
-      await sharp(Buffer.from(await response.arrayBuffer()))
+      await sharp(source)
         .rotate() // as the photograph says it should be turned
-        .resize({ width: WIDEST, height: WIDEST, fit: "inside", withoutEnlargement: true })
+        .resize({ width: widest, height: widest, fit: "inside", withoutEnlargement: true })
         .jpeg({ quality: 88 })
         .toFile(file);
     }

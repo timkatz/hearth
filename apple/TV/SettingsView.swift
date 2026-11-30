@@ -159,8 +159,18 @@ struct StandbyOptions: View {
             Choice("Starts after", selection: Binding(get: { standby?.idleSeconds ?? 0 }, set: { value in model.editStandby { $0["idleSeconds"] = value } }), options: [(0, "Never")] + [(30, "30 seconds")] + [(60, "1 minute")] + [(300, "5 minutes")] + [(900, "15 minutes")])
             if face == .art {
             Section("Art face") {
-                Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in model.editStandby { $0["art"] = value } }), options: (collections).map { ($0.id, $0.name) })
+                Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in
+                    // the Art face's own choice, which is what it shows and what the web app sets
+                    model.editStandby { standby in
+                        var faces = standby["faces"] as? [String: Any] ?? [:]
+                        var art = faces["art"] as? [String: Any] ?? [:]
+                        art["art"] = value
+                        faces["art"] = art
+                        standby["faces"] = faces
+                    }
+                }), options: (collections).map { ($0.id, $0.name) })
                 Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("full-framed", "Full screen, framed")] + [("large", "Hung on the wall, large")] + [("medium", "Hung, medium")] + [("small", "Hung, small")])
+                Choice("Order", selection: artOption("order", standby?.faces["art"]?.options?["order"] ?? "in-order"), options: [("in-order", "In order"), ("shuffled", "Shuffled")])
                 Choice("Paintings shown", selection: artOption("shapes", standby?.faces["art"]?.options?["shapes"] ?? "any"), options: [("any", "Any shape"), ("wide", "Wide ones only")])
                 Choice("When framed to the screen", selection: artOption("fit", standby?.faces["art"]?.options?["fit"] ?? "balanced"), options: [("balanced", "Trimmed a little, for a more even mat"), ("whole", "The whole painting"), ("crop", "Fill the screen, cropped")])
                 Choice("Frame", selection: artOption("frame", standby?.faces["art"]?.options?["frame"] ?? "none"), options: (["none", "black", "white", "oak", "walnut", "gold"]).map { ($0, $0.capitalized) })

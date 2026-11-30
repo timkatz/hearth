@@ -57,7 +57,18 @@
   // the screen's edge can only show with deep mats or a heavy crop. One whose size the
   // museum does not record is kept.
   const fitsShape = (w: Artwork) => o.shapes !== "wide" || w.ratio === undefined || w.ratio >= 1.3;
-  let list = $derived(Array.isArray(works.data) ? works.data.filter((w) => !rejected.has(w.image) && fitsShape(w)) : []);
+  // Shuffled: a fresh order each day, the same on every screen, so two screens side by side
+  // still show the same painting. The order comes from mixing each address with the day.
+  let day = $derived(Math.floor(now.getTime() / 86_400_000));
+  const mixed = (text: string) => {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return h >>> 0;
+  };
+  let list = $derived.by(() => {
+    const shown = Array.isArray(works.data) ? works.data.filter((w) => !rejected.has(w.image) && fitsShape(w)) : [];
+    return o.order === "shuffled" ? [...shown].sort((a, b) => mixed(a.image + day) - mixed(b.image + day)) : shown;
+  });
   // ?work=3 pins one painting for this visit, for looking at how it hangs.
   const pinned = new URLSearchParams(location.search).get("work");
   let work = $derived(list.length ? (pinned !== null && list[Number(pinned) % list.length]) || list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);

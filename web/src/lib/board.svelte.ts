@@ -71,6 +71,13 @@ export function setFaceOption(id: string, change: { tint?: string | null; font?:
   void saveBoard();
 }
 
+/** Replace the playlists of paintings. They are kept with the layout, so every screen has them. */
+export function setPlaylists(playlists: Layout["standby"]["playlists"]) {
+  if (!board.layout) return;
+  board.layout.standby.playlists = playlists;
+  void saveBoard();
+}
+
 export function setWallpaper(change: { tint?: string; pattern?: string }) {
   const face = board.layout?.faces[0];
   if (!face) return;

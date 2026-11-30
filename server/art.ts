@@ -173,3 +173,34 @@ async function gather(collectionId: string): Promise<Artwork[]> {
   }
   return works;
 }
+
+/** A collection as far as it is known right now, without waiting on a museum: what is in
+ *  memory or on disk, with a fresh gathering started behind it if there is nothing. */
+export async function artworksNow(collectionId: string): Promise<Artwork[]> {
+  if (!COLLECTIONS[collectionId]) return [];
+  const cached = loaded.get(collectionId);
+  if (cached) return cached;
+  for (const name of [`art-v3-${collectionId}.json`, `art-v2-${collectionId}.json`, `art-${collectionId}.json`]) {
+    const file = Bun.file(join(CACHE_DIR, name));
+    if (await file.exists()) {
+      if (!name.includes("-v3-")) void artworks(collectionId).catch(() => {});
+      return (await file.json()) as Artwork[];
+    }
+  }
+  void artworks(collectionId).catch(() => {});
+  return [];
+}
+
+/** Every painting Hearth has, across the collections, each once. */
+export async function everything(): Promise<Artwork[]> {
+  const seen = new Set<string>();
+  const all: Artwork[] = [];
+  for (const id of Object.keys(COLLECTIONS)) {
+    for (const work of await artworksNow(id)) {
+      if (seen.has(work.image)) continue;
+      seen.add(work.image);
+      all.push(work);
+    }
+  }
+  return all;
+}

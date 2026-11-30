@@ -4,7 +4,7 @@ import { createBunWebSocket, serveStatic } from "hono/bun";
 import { join } from "node:path";
 import { Layout } from "../shared/layout";
 import { ClientMessage, type Entity, type ServerMessage } from "../shared/protocol";
-import { artworks, COLLECTIONS } from "./art";
+import { artworks, COLLECTIONS, everything } from "./art";
 import { createHaSource } from "./ha";
 import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX, superviseIcloud } from "./icloud";
 import { createMockSource } from "./mock";
@@ -104,7 +104,16 @@ app.get("/api/camera", async (c) => {
 // Paintings for the Art face: the collections on offer, or the works in one of them.
 app.get("/api/art", async (c) => {
   const collection = c.req.query("collection");
-  if (!collection) return c.json(Object.entries(COLLECTIONS).map(([id, { name }]) => ({ id, name })));
+  const playlists = async () => Layout.parse(await Bun.file(await readLayoutPath()).json()).standby.playlists;
+  if (!collection) {
+    return c.json([
+      ...(await playlists()).map((list) => ({ id: `playlist:${list.id}`, name: list.name, playlist: true })),
+      { id: "all", name: "Everything" },
+      ...Object.entries(COLLECTIONS).map(([id, { name }]) => ({ id, name })),
+    ]);
+  }
+  if (collection === "all") return c.json(await everything());
+  if (collection.startsWith("playlist:")) return c.json((await playlists()).find((list) => list.id === collection.slice(9))?.works ?? []);
   return c.json(await artworks(collection).catch(() => []));
 });
 
@@ -112,7 +121,8 @@ app.get("/api/art", async (c) => {
 // address lets the page examine its pixels (to trim a photographed frame), which a browser
 // refuses for a picture from elsewhere. Only the museum's own image host is ever fetched.
 app.get("/api/art/image", async (c) => {
-  const kept = await keptImage(c.req.query("u") ?? "");
+  // w=480 asks for a thumbnail; anything else gets the picture at the size a screen needs
+  const kept = c.req.query("w") === "480" ? await keptImage(c.req.query("u") ?? "", 480) : await keptImage(c.req.query("u") ?? "");
   if (!kept) return c.text("not a museum image, or the museum didn't answer", 502);
   return new Response(Bun.file(kept.file), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
 });

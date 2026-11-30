@@ -9,6 +9,7 @@
   import { ui } from "../lib/ui.svelte";
   import { TINTS, tintStyle } from "../lib/wallpapers";
   import type { StandbyFace } from "./faces";
+  import ArtCurator from "./ArtCurator.svelte";
   import FaceView from "./FaceView.svelte";
   import { FACE_FONTS } from "./fonts";
   import { SLOT_KINDS } from "./slots";
@@ -25,6 +26,7 @@
   };
   const collections = remote<{ id: string; name: string }[]>(() => "/api/art", () => null, 3600_000);
 
+  let curating = $state(false);
   let look = $derived(faceLook(face.id));
   let nothing = $derived(!face.color && !face.font && !face.facts?.length && !face.art && !face.slots && !face.choices?.length);
 
@@ -61,8 +63,8 @@
   // preview opens that part's tab. A face marks its parts with data-part.
   let tabs = $derived([
     ...(face.slots ? ["Widgets"] : []),
-    ...new Set((face.choices ?? []).map((c) => c.part)),
-    ...(face.art ? ["Paintings"] : []),
+    // a choice may belong to the Paintings tab, which the face also has in its own right
+    ...new Set([...(face.choices ?? []).map((c) => c.part).filter((part) => part !== "Paintings"), ...(face.art ? ["Paintings"] : [])]),
     ...(face.facts?.length ? ["Shows"] : []),
     ...(face.color ? ["Color"] : []),
     ...(face.font ? ["Typeface"] : []),
@@ -187,6 +189,9 @@
             {/each}
           </div>
         </div>
+        <div class="group">
+          <button class="curate" onclick={() => (curating = true)}>Make and edit playlists…</button>
+        </div>
       {/if}
 
       {#if tabs.length > 1 && preview}
@@ -198,6 +203,7 @@
     </div>
   </div>
 </Sheet>
+{#if curating}<ArtCurator onclose={() => (curating = false)} onchange={() => setTimeout(collections.reload, 600)} />{/if}
 
 <style>
   /* The face itself, live, beside its options, so every change is seen as it is made. */
@@ -405,5 +411,13 @@
     margin: 0;
     color: var(--ink-2);
     font-size: 1rem;
+  }
+  .curate {
+    min-height: 2.875rem;
+    padding: 0 1rem;
+    border-radius: var(--r-control, 0.85rem);
+    background: var(--fill);
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
 </style>

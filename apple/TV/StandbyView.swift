@@ -367,12 +367,24 @@ private struct ArtFace: View {
             next = (try? await api.events(calendar))?.first
         }
         .onChange(of: step) { arrived = Date() }
-        .task(id: collection + (options["shapes"] ?? "")) {
+        .task(id: collection + (options["shapes"] ?? "") + (options["order"] ?? "")) {
             if let api = model.api {
                 let all = (try? await api.artworks(collection)) ?? []
                 // "Wide ones only": leave out paintings much narrower than the screen
                 let wide = all.filter { ($0.ratio ?? 2) >= 1.3 }
-                works = options["shapes"] == "wide" && !wide.isEmpty ? wide : all
+                var chosen = options["shapes"] == "wide" && !wide.isEmpty ? wide : all
+                // Shuffled: a fresh order each day, the same on every screen. The rule is the
+                // web app's, so a television and a tablet side by side show the same painting.
+                if options["order"] == "shuffled" {
+                    let day = Int(Date().timeIntervalSince1970 / 86_400)
+                    func mixed(_ text: String) -> UInt32 {
+                        var h: UInt32 = 2166136261
+                        for unit in text.utf16 { h = (h ^ UInt32(unit)) &* 16777619 }
+                        return h
+                    }
+                    chosen.sort { mixed($0.image + String(day)) < mixed($1.image + String(day)) }
+                }
+                works = chosen
             }
         }
         .task(id: work?.image) {
