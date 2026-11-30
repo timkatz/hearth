@@ -19,6 +19,10 @@ final class AppModel {
     private(set) var layout: BoardLayout?
     private(set) var problem: String?
     var standby = false
+    /// The tile being moved round the grid with the remote, if any.
+    var movingTile: String?
+    /// A face to show instead of the saved one: `-standby flip` on launch, for looking at a face.
+    private(set) var standbyOverride: String?
     let home = HomeStore()
 
     private var lastActivity = Date.now
@@ -124,6 +128,11 @@ final class AppModel {
         standby = false
     }
 
+    func showStandby(face: String) {
+        standbyOverride = face
+        standby = true
+    }
+
     func startStandby() {
         standby = true
     }
@@ -160,8 +169,10 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.5), value: model.standby)
         .task {
             // -demo opens straight into the demo home, for screenshots and tests.
-            if ProcessInfo.processInfo.arguments.contains("-demo") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-demo") {
                 await model.startDemo()
+                if let index = arguments.firstIndex(of: "-standby"), index + 1 < arguments.count { model.showStandby(face: arguments[index + 1]) }
             } else if !model.savedAddress.isEmpty {
                 _ = await model.connect(to: model.savedAddress)
             }

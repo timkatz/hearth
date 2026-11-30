@@ -40,7 +40,7 @@ struct StandbyView: View {
     @State private var artStep = 0
 
     var body: some View {
-        let face = StandbyFace.resolve(layout.standby.active)
+        let face = StandbyFace.resolve(model.standbyOverride ?? layout.standby.active)
         TimelineView(.periodic(from: .now, by: 1)) { moment in
             ZStack {
                 let tint = Tint.named(layout.faces.first?.tint ?? "periwinkle")
@@ -506,11 +506,11 @@ private struct StackedFace: View {
         let parts = Format.time(date, hour24: hour24).split(separator: ":").map(String.init)
         ZStack {
             LinearGradient(colors: [tint.light, tint.deep], startPoint: .top, endPoint: .bottom)
-            VStack(spacing: -90) {
+            VStack(spacing: -70) {
                 Text(parts.first.map { $0.count == 1 ? "0" + $0 : $0 } ?? "")
                 Text(parts.last ?? "").foregroundStyle(.white.opacity(0.55))
             }
-            .font(.system(size: 470, weight: .heavy, design: .rounded))
+            .font(.system(size: 400, weight: .heavy, design: .rounded))
             .monospacedDigit()
             .modifier(Drift(date: date))
         }

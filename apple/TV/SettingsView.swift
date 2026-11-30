@@ -259,6 +259,7 @@ struct TileEditor: View {
     @Environment(\.dismiss) private var dismiss
     let widgetID: String
     let entities: [NamedEntity]
+    @State private var name = ""
 
     var body: some View {
         let widgets = model.layout?.faces.first?.widgets ?? []
@@ -272,6 +273,14 @@ struct TileEditor: View {
                         ForEach(entities.filter { $0.id.hasPrefix(domain + ".") }) { Text($0.name).tag($0.id) }
                     }
                 }
+                TextField("Name (leave empty for its own)", text: $name)
+                    .onSubmit {
+                        let chosen = name.trimmingCharacters(in: .whitespaces)
+                        change { tile in
+                            if chosen.isEmpty { tile.removeValue(forKey: "name") } else { tile["name"] = chosen }
+                        }
+                    }
+                    .onAppear { name = widget.name ?? "" }
                 Picker("Size", selection: Binding(get: { "\(widget.w)x\(widget.h)" }, set: { value in
                     let parts = value.split(separator: "x").compactMap { Int($0) }
                     if parts.count == 2 { change { $0["w"] = parts[0]; $0["h"] = parts[1] } }

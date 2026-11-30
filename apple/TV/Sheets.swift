@@ -37,6 +37,7 @@ struct DetailSheet: View {
     @State private var events: [CalendarEvent] = []
     @State private var day: EnergyDay?
     @State private var asking = false
+    @State private var removing = false
 
     private var entity: Entity? { model.home.entity(widget.type == "weather" ? (widget.entity ?? layout.context.weather) : widget.entity) }
     private var title: String { widget.name ?? entity?.name ?? "" }
@@ -50,14 +51,62 @@ struct DetailSheet: View {
                 }
             }
             controls
-            Button("Done") { dismiss() }
+            HStack(spacing: 22) {
+                Button("Done") { dismiss() }
+                Spacer()
+                // The tile itself: where it sits, how big it is, whether it stays.
+                Button {
+                    dismiss()
+                    model.movingTile = widget.id
+                } label: {
+                    Label("Move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                }
+                Button {
+                    resize()
+                } label: {
+                    Label(sizeName, systemImage: "arrow.up.left.and.arrow.down.right")
+                }
+                Button(role: .destructive) {
+                    removing = true
+                } label: {
+                    Label("Remove", systemImage: "trash")
+                }
+            }
         }
         .frame(maxWidth: 1100, alignment: .leading)
         .padding(80)
         .task { await load() }
+        .alert("Remove \(title.isEmpty ? "this tile" : title) from the home screen?", isPresented: $removing) {
+            Button("Remove", role: .destructive) {
+                let id = widget.id
+                model.editWidgets { list in list.removeAll { ($0["id"] as? String) == id } }
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .alert(widget.type == "lock" ? "Unlock \(title)?" : "Open \(title)?", isPresented: $asking) {
             Button(widget.type == "lock" ? "Unlock" : "Open", role: .destructive) { call(widget.type == "lock" ? "unlock" : "open_cover") }
             Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// Sizes a tile can take, in the order the Size button steps through them.
+    private static let sizes: [(w: Int, h: Int, name: String)] = [(1, 1, "Small"), (2, 1, "Wide"), (1, 2, "Tall"), (2, 2, "Large")]
+
+    /// The tile as the layout has it now, which changes as it is resized.
+    private var live: Widget { model.layout?.faces.first?.widgets.first { $0.id == widget.id } ?? widget }
+    private var sizeName: String { Self.sizes.first { $0.w == live.w && $0.h == live.h }?.name ?? "\(live.w)×\(live.h)" }
+
+    private func resize() {
+        model.touch()
+        let index = Self.sizes.firstIndex { $0.w == live.w && $0.h == live.h } ?? -1
+        let next = Self.sizes[(index + 1) % Self.sizes.count]
+        let id = widget.id
+        model.editWidgets { list in
+            if let i = list.firstIndex(where: { ($0["id"] as? String) == id }) {
+                list[i]["w"] = next.w
+                list[i]["h"] = next.h
+            }
         }
     }
 

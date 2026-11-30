@@ -78,6 +78,17 @@ struct HomeView: View {
                     TileGrid(columns: columns, rows: rows, places: packed.places, spacing: 32) {
                         ForEach(face.widgets) { widget in
                             TileView(widget: widget, layout: layout, tint: tint, glass: Glass.named(face.glass), focused: hasFocus && cursor == widget.id)
+                                .overlay(alignment: .top) {
+                                    if model.movingTile == widget.id {
+                                        Label("Moving", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                                            .font(.system(size: 22, weight: .bold))
+                                            .foregroundStyle(.black)
+                                            .padding(.horizontal, 16)
+                                            .padding(.vertical, 8)
+                                            .background(.white, in: Capsule())
+                                            .offset(y: -18)
+                                    }
+                                }
                                 .zIndex(cursor == widget.id ? 1 : 0)
                         }
                     }
@@ -89,8 +100,17 @@ struct HomeView: View {
             .padding(.bottom, 56)
 
             bar
+
+            Text(model.movingTile != nil ? "Move it with the arrows · Press to set it down" : "Press to switch or open · Hold, or Play/Pause, for a tile's controls")
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(.white.opacity(model.movingTile != nil ? 0.95 : 0.5))
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 14)
         }
         .animation(.easeInOut(duration: 0.3), value: showingCameras)
+        .onChange(of: model.movingTile) { _, moving in
+            if let moving { cursor = moving }
+        }
         .ignoresSafeArea()
         .focusable()
         .focused($hasFocus)
@@ -101,10 +121,15 @@ struct HomeView: View {
         }
         .onTapGesture { press() }
         .onLongPressGesture(minimumDuration: 0.5) { hold() }
-        // The remote's Play/Pause button always belongs to the music.
+        // Play/Pause opens the card of the tile you are on, the same as holding it. With
+        // nothing to open (on the bar), it plays or pauses the music.
         .onPlayPauseCommand {
             model.touch()
-            if let player = layout.context.media { model.home.call(player, "media_play_pause") }
+            if current != nil, model.movingTile == nil {
+                hold()
+            } else if let player = layout.context.media {
+                model.home.call(player, "media_play_pause")
+            }
         }
         // Back from the cameras goes home rather than out of the app.
         .onExitCommand(perform: showingCameras ? { show(cameras: false) } : nil)
@@ -249,6 +274,18 @@ struct HomeView: View {
         @unknown default: return
         }
         let keys = contentKeys
+        if let moving = model.movingTile, !showingCameras {
+            // Carrying a tile: it takes the place of the tile in that direction.
+            guard let from = face.widgets.firstIndex(where: { $0.id == moving }), from < places.count,
+                  let to = nextTile(from: places[from], toward: way, among: places) else { return }
+            cursor = moving
+            model.editWidgets { list in
+                guard let index = list.firstIndex(where: { ($0["id"] as? String) == moving }), list.indices.contains(to) else { return }
+                let tile = list.remove(at: index)
+                list.insert(tile, at: min(to, list.count))
+            }
+            return
+        }
         if cursor.hasPrefix("bar:") {
             let items = BarItem.allCases
             guard let index = items.firstIndex(where: { $0.key == cursor }) else { return }
@@ -279,6 +316,10 @@ struct HomeView: View {
     /// A press does the obvious thing. Opening a door or unlocking asks first.
     private func press() {
         model.touch()
+        if model.movingTile != nil {
+            model.movingTile = nil // set down where it is
+            return
+        }
         if let item = BarItem.allCases.first(where: { $0.key == cursor }) {
             switch item {
             case .home: show(cameras: false)
@@ -311,6 +352,8 @@ struct HomeView: View {
             if entity.state == "closed" { asking = widget } else { model.home.call(entity.id, "close_cover") }
         case "camera":
             if let id = widget.entity { panel = .camera(id: id, title: name(widget)) }
+        case "clock":
+            model.startStandby() // the clock leads to the standby clock
         default:
             panel = .detail(widget)
         }
@@ -319,6 +362,7 @@ struct HomeView: View {
     /// Holding opens the tile's card: every control it has, and its readings.
     private func hold() {
         model.touch()
+        if model.movingTile != nil { return }
         if cursor.hasPrefix("bar:") || cursor.hasPrefix("cam:") {
             press()
         } else if let widget = current {

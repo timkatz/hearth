@@ -95,4 +95,30 @@ final class RemoteTests: XCTestCase {
         sleep(2)
         shot("18-awake")
     }
+
+    /// Opening a card with Play/Pause, then carrying a tile to a new place.
+    @MainActor
+    func testMoveATile() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo"]
+        app.launch()
+        sleep(6)
+        press(.right, 2) // the first light
+        shot("m1-before")
+        press(.playPause) // its card, without holding
+        sleep(2)
+        shot("m2-card")
+        press(.down) // to the row with Done, Move, size, Remove
+        press(.right) // Move
+        shot("m3-on-move")
+        press(.select)
+        sleep(2)
+        shot("m4-moving")
+        press(.down) // carry it down a row
+        sleep(2)
+        shot("m5-moved")
+        press(.select) // set it down
+        sleep(1)
+        shot("m6-set-down")
+    }
 }
