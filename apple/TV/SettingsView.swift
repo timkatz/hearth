@@ -39,6 +39,23 @@ struct SettingsView: View {
                         model.startStandby()
                     }
                 }
+                Section("Weather") {
+                    NavigationLink {
+                        WeatherPlaceScreen()
+                    } label: {
+                        LabeledContent("Place", value: model.layout?.weather?.name ?? "Not chosen")
+                    }
+                    if let place = model.layout?.weather {
+                        Choice("Temperatures in", selection: Binding(get: { place.unit ?? "F" }, set: { unit in
+                            model.edit { layout in
+                                var weather = layout["weather"] as? [String: Any] ?? [:]
+                                weather["unit"] = unit
+                                layout["weather"] = weather
+                            }
+                            Task { try? await Task.sleep(for: .seconds(1.5)); await model.home.refreshOwnWeather() }
+                        }), options: [("F", "Fahrenheit"), ("C", "Celsius")])
+                    }
+                }
                 Section(model.inDemo ? "Demo" : "Server") {
                     LabeledContent(model.inDemo ? "Showing the demo home" : (model.home.connected ? "Connected" : "Not connected"), value: model.inDemo ? "" : (model.api?.base.host ?? ""))
                     Button("Reload the layout") { Task { await model.refreshLayout() } }
@@ -157,6 +174,12 @@ struct StandbyOptions: View {
             }
 
             Choice("Starts after", selection: Binding(get: { standby?.idleSeconds ?? 0 }, set: { value in model.editStandby { $0["idleSeconds"] = value } }), options: [(0, "Never")] + [(30, "30 seconds")] + [(60, "1 minute")] + [(300, "5 minutes")] + [(900, "15 minutes")])
+            // Playlists are made whatever face is showing; the Art face is where they hang.
+            NavigationLink {
+                PlaylistsScreen()
+            } label: {
+                LabeledContent("Playlists of paintings", value: (standby?.playlists.isEmpty ?? true) ? "Make one" : "\(standby?.playlists.count ?? 0)")
+            }
             if face == .art {
             Section("Art face") {
                 Choice("Paintings", selection: Binding(get: { standby?.artCollection ?? "vangogh" }, set: { value in
@@ -168,7 +191,7 @@ struct StandbyOptions: View {
                         faces["art"] = art
                         standby["faces"] = faces
                     }
-                }), options: (collections).map { ($0.id, $0.name) })
+                }), options: ((standby?.playlists ?? []).map { ArtCollection(id: "playlist:\($0.id)", name: $0.name) } + collections.filter { !$0.id.hasPrefix("playlist:") }).map { ($0.id, $0.name) })
                 Choice("Picture", selection: artOption("size", standby?.faces["art"]?.options?["size"] ?? "large"), options: [("full-screen", "Full screen")] + [("full-framed", "Full screen, framed")] + [("large", "Hung on the wall, large")] + [("medium", "Hung, medium")] + [("small", "Hung, small")])
                 Choice("Order", selection: artOption("order", standby?.faces["art"]?.options?["order"] ?? "in-order"), options: [("in-order", "In order"), ("shuffled", "Shuffled")])
                 Choice("Paintings shown", selection: artOption("shapes", standby?.faces["art"]?.options?["shapes"] ?? "any"), options: [("any", "Any shape"), ("wide", "Wide ones only")])
@@ -409,5 +432,78 @@ struct FaceGallery: View {
             }
         }
         .navigationTitle("Standby face")
+    }
+}
+
+/// Where the weather is for: found by name, or the home's own location. Hearth fetches the
+/// weather itself, so a home with no weather source in Home Assistant still has one.
+struct WeatherPlaceScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var found: [WeatherPlace] = []
+    @State private var note: String?
+    @State private var busy = false
+
+    var body: some View {
+        List {
+            Section {
+                TextField("City or town", text: $name)
+                    .onSubmit { Task { await search() } }
+                Button("Use my home's location") {
+                    Task {
+                        busy = true
+                        if let here = try? await model.api?.weatherHome() { choose(here) } else { note = "Home Assistant has no location set. Search for your city instead." }
+                        busy = false
+                    }
+                }
+                .disabled(busy)
+            } footer: {
+                Text(note ?? "Only the place's rounded position is sent to the weather service.")
+            }
+            if !found.isEmpty {
+                Section("Places") {
+                    ForEach(found, id: \.self) { place in
+                        Button(place.name) { choose(place) }
+                    }
+                }
+            }
+            if model.layout?.weather != nil {
+                Section {
+                    Button("Stop showing weather", role: .destructive) {
+                        model.edit { layout in
+                            layout.removeValue(forKey: "weather")
+                            var context = layout["context"] as? [String: Any] ?? [:]
+                            if context["weather"] as? String == "weather.hearth" { context.removeValue(forKey: "weather") }
+                            layout["context"] = context
+                        }
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .navigationTitle("Weather")
+    }
+
+    private func search() async {
+        let wanted = name.trimmingCharacters(in: .whitespaces)
+        guard wanted.count >= 2, let api = model.api else { return }
+        busy = true
+        found = (try? await api.weatherPlaces(named: wanted)) ?? []
+        note = found.isEmpty ? "No place by that name. Try a nearby city." : nil
+        busy = false
+    }
+
+    private func choose(_ place: WeatherPlace) {
+        let unit = model.layout?.weather?.unit ?? "F"
+        model.edit { layout in
+            layout["weather"] = ["name": place.name, "latitude": place.latitude, "longitude": place.longitude, "unit": unit]
+            // standby faces and weather tiles follow this unless the home has a source of its own
+            var context = layout["context"] as? [String: Any] ?? [:]
+            if context["weather"] == nil || context["weather"] as? String == "weather.hearth" { context["weather"] = "weather.hearth" }
+            layout["context"] = context
+        }
+        Task { try? await Task.sleep(for: .seconds(1.5)); await model.home.refreshOwnWeather() }
+        dismiss()
     }
 }

@@ -80,8 +80,9 @@ struct StandbySettings: Decodable, Equatable, Sendable {
     let idleSeconds: Int
     let art: String?
     let faces: [String: FaceChoices]
+    let playlists: [Playlist]
 
-    enum CodingKeys: String, CodingKey { case active, idleSeconds, art, faces }
+    enum CodingKeys: String, CodingKey { case active, idleSeconds, art, faces, playlists }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -89,6 +90,7 @@ struct StandbySettings: Decodable, Equatable, Sendable {
         idleSeconds = try c.decodeIfPresent(Int.self, forKey: .idleSeconds) ?? 0
         art = try c.decodeIfPresent(String.self, forKey: .art)
         faces = try c.decodeIfPresent([String: FaceChoices].self, forKey: .faces) ?? [:]
+        playlists = try c.decodeIfPresent([Playlist].self, forKey: .playlists) ?? []
     }
 
     /// The collection the Art face hangs: its own choice, else the one for all faces.
@@ -103,6 +105,14 @@ struct Artwork: Decodable, Equatable, Sendable {
     let image: String
     /// Width over height, when the museum records it.
     var ratio: Double?
+    var link: String?
+}
+
+/// Paintings chosen by hand, kept with the layout so every screen has them.
+struct Playlist: Decodable, Equatable, Sendable, Identifiable {
+    let id: String
+    let name: String
+    let works: [Artwork]
 }
 
 struct ArtCollection: Decodable, Identifiable, Sendable {
@@ -115,6 +125,8 @@ struct BoardLayout: Decodable, Equatable, Sendable {
     let context: BoardContext
     let standby: StandbySettings
     let clock24: Bool?
+    /// Where Hearth's own weather is for, when a place has been chosen.
+    let weather: WeatherPlace?
 
     /// Every entity this screen shows, to ask the server for updates on.
     var entityIDs: [String] {
@@ -152,4 +164,12 @@ struct CalendarEvent: Decodable, Sendable {
     let title: String
     let start: String
     let allDay: Bool
+}
+
+/// A place weather can be had for: one found by name, or the one in use.
+struct WeatherPlace: Decodable, Equatable, Sendable, Hashable {
+    let name: String
+    let latitude: Double
+    let longitude: Double
+    var unit: String?
 }

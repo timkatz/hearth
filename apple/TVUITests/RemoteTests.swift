@@ -174,4 +174,37 @@ final class RemoteTests: XCTestCase {
         shot("b2-after-back")
         XCTAssertEqual(app.state, .runningForeground, "Back left the app")
     }
+
+    /// Making a playlist and putting two paintings in it, with the remote.
+    @MainActor
+    func testMakeAPlaylist() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo"]
+        app.launch()
+        sleep(6)
+        press(.up)
+        press(.right, 3)
+        press(.select) // Settings
+        sleep(2)
+        press(.down, 6) // Faces and options
+        press(.select)
+        sleep(3)
+        press(.down, 2) // Playlists of paintings
+        shot("p1-on-playlists")
+        press(.select)
+        sleep(2)
+        press(.select) // New playlist
+        sleep(2)
+        shot("p2-made")
+        press(.up)
+        press(.select) // open it
+        sleep(5)
+        shot("p3-editor")
+        press(.down, 2) // past the sources, to the paintings
+        press(.select)
+        press(.right)
+        press(.select)
+        sleep(2)
+        shot("p4-two-added")
+    }
 }

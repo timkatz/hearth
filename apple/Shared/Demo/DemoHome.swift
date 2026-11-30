@@ -31,7 +31,13 @@ final class DemoHome: @unchecked Sendable {
         case "api/energy": value = root["energy"]
         case "api/list": value = (root["lists"] as? [String: Any])?[query["entity"] ?? ""] ?? []
         case "api/events": value = (root["events"] as? [String: Any])?[query["entity"] ?? ""] ?? []
-        case "api/art": value = query["collection"] == nil ? root["collections"] : root["art"]
+        case "api/art":
+            let playlists = (layout["standby"] as? [String: Any])?["playlists"] as? [[String: Any]] ?? []
+            if let collection = query["collection"] {
+                value = collection.hasPrefix("playlist:") ? (playlists.first { ($0["id"] as? String) == String(collection.dropFirst(9)) }?["works"] ?? []) : root["art"]
+            } else {
+                value = playlists.map { ["id": "playlist:\($0["id"] as? String ?? "")", "name": $0["name"] ?? ""] } + (root["collections"] as? [[String: Any]] ?? [])
+            }
         case "api/entities": value = (root["entities"] as? [[String: Any]] ?? []).map { ["id": $0["id"] ?? "", "name": $0["name"] ?? "", "state": $0["state"] ?? ""] }
         case "api/weather": value = NSNull()
         default: value = nil

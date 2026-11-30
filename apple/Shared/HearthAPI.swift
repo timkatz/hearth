@@ -81,6 +81,9 @@ struct HearthAPI: Sendable {
     }
     /// Hearth's own weather, when a place has been chosen for it in Settings.
     func weather() async throws -> Entity? { try await get(Entity?.self, "api/weather") }
+    func weatherPlaces(named name: String) async throws -> [WeatherPlace] { try await get([WeatherPlace].self, "api/weather/search", ["q": name]) }
+    /// Where Home Assistant says the home is, to about a kilometre.
+    func weatherHome() async throws -> WeatherPlace? { try await get(WeatherPlace?.self, "api/weather/home") }
 
     func artCollections() async throws -> [ArtCollection] { try await get([ArtCollection].self, "api/art") }
     func artworks(_ collection: String) async throws -> [Artwork] { try await get([Artwork].self, "api/art", ["collection": collection]) }
