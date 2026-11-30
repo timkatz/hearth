@@ -45,10 +45,10 @@ const ART_CHOICES: FaceChoice[] = [
   { id: "matcolor", name: "Mat color", values: pick("White", "Cream", "Stone", "Charcoal", "Black"), initial: "white", part: "Picture" },
   { id: "wall", name: "Wall", values: pick("Picture", "Mat", "Dark", "Light", "Color", "Black"), initial: "picture", part: "Wall" },
   { id: "label", name: "Label", values: [{ id: "title-and-painter", name: "Always" }, { id: "briefly", name: "With each new painting" }, { id: "hidden", name: "Hidden" }], initial: "title-and-painter", part: "Label" },
-  { id: "labelsize", name: "Size", values: pick("Small", "Medium", "Large", "Extra large"), initial: "medium", part: "Label" },
+  { id: "labelsize", name: "Size", values: pick("Extra small", "Small", "Medium", "Large", "Extra large"), initial: "medium", part: "Label" },
   { id: "labelstyle", name: "Over the picture", values: [{ id: "glass", name: "Dark glass" }, { id: "light", name: "Light glass" }, { id: "card", name: "Museum card" }, { id: "plain", name: "Text only" }], initial: "glass", part: "Label" },
   { id: "corner", name: "Corner", values: pick("Clock", "Clock and date", "Clock and weather", "Weather", "Next event", "Nothing"), initial: "clock", part: "Corner" },
-  { id: "cornersize", name: "Size", values: pick("Small", "Medium", "Large", "Extra large"), initial: "medium", part: "Corner" },
+  { id: "cornersize", name: "Size", values: pick("Extra small", "Small", "Medium", "Large", "Extra large"), initial: "medium", part: "Corner" },
   { id: "every", name: "New painting every", values: pick("1 min", "3 min", "10 min", "1 hour"), initial: "3-min", part: "Picture" },
 ];
 

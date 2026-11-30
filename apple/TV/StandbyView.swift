@@ -547,9 +547,10 @@ private struct ArtFace: View {
     private var cornerScale: CGFloat { scale(options["cornersize"]) }
     private func scale(_ size: String?) -> CGFloat {
         switch size {
-        case "small": return 0.8
-        case "large": return 1.3
-        case "extra-large": return 1.65
+        case "extra-small": return 0.5
+        case "small": return 0.7
+        case "large": return 1.35
+        case "extra-large": return 1.75
         default: return 1
         }
     }
