@@ -160,4 +160,18 @@ final class RemoteTests: XCTestCase {
         sleep(2)
         shot("s7-choice")
     }
+
+    /// Back in standby returns to the dashboard; it does not leave the app.
+    @MainActor
+    func testBackLeavesStandby() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-standby", "flip"]
+        app.launch()
+        sleep(6)
+        shot("b1-standby")
+        press(.menu)
+        sleep(2)
+        shot("b2-after-back")
+        XCTAssertEqual(app.state, .runningForeground, "Back left the app")
+    }
 }

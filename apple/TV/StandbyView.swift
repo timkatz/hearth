@@ -88,6 +88,8 @@ struct StandbyView: View {
         .onTapGesture { model.touch() }
         .onLongPressGesture(minimumDuration: 0.5) { showingOptions = true }
         .onPlayPauseCommand { model.touch() }
+        // Back leaves standby for the dashboard, rather than leaving Hearth for the home screen.
+        .onExitCommand { model.touch() }
         .onMoveCommand { direction in
             switch direction {
             // On the Art face a sideways swipe turns to another painting, as leafing through
