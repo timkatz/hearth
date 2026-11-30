@@ -43,6 +43,23 @@ final class AppModel {
         return true
     }
 
+    /// True while showing the built-in demo home.
+    var inDemo: Bool { api?.demo != nil }
+
+    /// A fictional home, with no server and nothing real to switch.
+    func startDemo() async {
+        guard let demo = DemoHome() else {
+            problem = "The demo couldn't be loaded."
+            return
+        }
+        api = HearthAPI(demo: demo)
+        problem = nil
+        if let fresh = try? await api?.layout() {
+            layout = fresh
+            home.startDemo(demo)
+        }
+    }
+
     func forgetServer() {
         UserDefaults.standard.removeObject(forKey: Self.addressKey)
         home.stop()
@@ -57,11 +74,47 @@ final class AppModel {
             let fresh = try await api.layout()
             if fresh != layout {
                 layout = fresh
-                home.start(api: api, entities: fresh.entityIDs)
+                if api.demo == nil { home.start(api: api, entities: fresh.entityIDs) }
             }
             problem = nil
         } catch {
             if layout == nil { problem = "The server's layout couldn't be read." }
+        }
+    }
+
+    /// Change the layout on the server, then draw the result. Every screen showing this home
+    /// picks the change up.
+    func edit(_ change: @escaping (inout [String: Any]) -> Void) {
+        guard let api else { return }
+        Task {
+            try? await api.changeLayout(change)
+            await refreshLayout()
+        }
+    }
+
+    /// Change something about the home face (its color, pattern, glass, grid).
+    func editFace(_ change: @escaping (inout [String: Any]) -> Void) {
+        edit { layout in
+            guard var faces = layout["faces"] as? [[String: Any]], !faces.isEmpty else { return }
+            change(&faces[0])
+            layout["faces"] = faces
+        }
+    }
+
+    func editStandby(_ change: @escaping (inout [String: Any]) -> Void) {
+        edit { layout in
+            var standby = layout["standby"] as? [String: Any] ?? [:]
+            change(&standby)
+            layout["standby"] = standby
+        }
+    }
+
+    /// Change one tile, or (returning nil) remove it.
+    func editWidgets(_ change: @escaping (inout [[String: Any]]) -> Void) {
+        editFace { face in
+            var widgets = face["widgets"] as? [[String: Any]] ?? []
+            change(&widgets)
+            face["widgets"] = widgets
         }
     }
 
@@ -106,7 +159,12 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.5), value: model.standby)
         .task {
-            if !model.savedAddress.isEmpty { _ = await model.connect(to: model.savedAddress) }
+            // -demo opens straight into the demo home, for screenshots and tests.
+            if ProcessInfo.processInfo.arguments.contains("-demo") {
+                await model.startDemo()
+            } else if !model.savedAddress.isEmpty {
+                _ = await model.connect(to: model.savedAddress)
+            }
             starting = false
             // Keep in step with edits made elsewhere, and watch for idleness.
             var beat = 0

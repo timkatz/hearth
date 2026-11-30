@@ -7,7 +7,7 @@ import { artworks, COLLECTIONS } from "./art";
 import { createHaSource } from "./ha";
 import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX, superviseIcloud } from "./icloud";
 import { createMockSource } from "./mock";
-import { localLayoutPath, sampleLayoutPath } from "./paths";
+import { cacheDir, localLayoutPath, sampleLayoutPath } from "./paths";
 import type { EntitySource } from "./source";
 import { searchPlaces, WEATHER_ID, weatherFor } from "./weather";
 
@@ -105,6 +105,28 @@ app.get("/api/art", async (c) => {
   const collection = c.req.query("collection");
   if (!collection) return c.json(Object.entries(COLLECTIONS).map(([id, { name }]) => ({ id, name })));
   return c.json(await artworks(collection).catch(() => []));
+});
+
+// A painting's picture, fetched from the museum once and kept. Serving it from our own
+// address lets the page examine its pixels (to trim a photographed frame), which a browser
+// refuses for a picture from elsewhere. Only the museum's own image host is ever fetched.
+app.get("/api/art/image", async (c) => {
+  const address = c.req.query("u") ?? "";
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return c.text("bad address", 400);
+  }
+  if (url.protocol !== "https:" || url.hostname !== "images.metmuseum.org") return c.text("not a museum image", 400);
+  const kept = join(cacheDir, "art-images", `${Bun.hash(url.href).toString(36)}.jpg`);
+  const file = Bun.file(kept);
+  if (!(await file.exists())) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
+    if (!response?.ok) return c.text("the museum didn't answer", 502);
+    await Bun.write(kept, await response.arrayBuffer());
+  }
+  return new Response(Bun.file(kept), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
 });
 
 // What a list or a calendar holds. Both fail soft: a widget shows "unavailable" rather than breaking the page.

@@ -6,6 +6,7 @@
   import { remote } from "../../lib/remote.svelte";
   import { artNav } from "../artNav.svelte";
   import { summary } from "../summary";
+  import { trimmed } from "../trim";
   import type { StandbyProps } from "../types";
 
   interface Artwork {
@@ -40,16 +41,26 @@
   const works = remote<Artwork[]>(() => `/api/art?collection=${encodeURIComponent(collection)}`, () => collection, 6 * 3600_000);
   let list = $derived(Array.isArray(works.data) ? works.data : []);
   let work = $derived(list.length ? list[(((Math.floor(now.getTime() / changeEveryMs) + artNav.offset) % list.length) + list.length) % list.length] : undefined);
+  // The picture as hung: with any frame the museum photographed round it cut away.
+  let hung = $state<{ of: string; src: string } | null>(null);
+  $effect(() => {
+    const address = work?.image;
+    if (!address) return;
+    void trimmed(address).then((src) => {
+      if (work?.image === address) hung = { of: address, src };
+    });
+  });
+  let picture = $derived(work && hung?.of === work.image ? hung.src : undefined);
 </script>
 
 <div class="sb wall-{wall}" class:full={o.size === "full-screen"} data-part="Wall" style:--scale={scale}>
   {#if work}
     <!-- The same picture, blurred, can fill the wall behind it so no screen shape leaves black bars. -->
-    {#if wall === "picture"}<img class="backdrop" src={work.image} alt="" />{/if}
-    <div class="hang">
+    {#if wall === "picture" && picture}<img class="backdrop" src={picture} alt="" />{/if}
+    <div class="hang" class:waiting={!picture}>
       <div class="frame frame-{frame}" data-part="Picture">
         <div class="mat mat-{mat} matcolor-{o.matcolor ?? 'white'}">
-          <img class="work" src={work.image} alt="{work.title} by {work.artist}" style:--ar={ratio} onload={measure} />
+          <img class="work" src={picture} alt="{work.title} by {work.artist}" style:--ar={ratio} onload={measure} />
         </div>
       </div>
     </div>
@@ -246,6 +257,14 @@
   .full .caption span,
   .full .sub {
     opacity: 0.9;
+  }
+  /* nothing is hung until the picture has been examined and trimmed */
+  .hang.waiting {
+    visibility: hidden;
+  }
+  /* where frame meets mat: the frame's inner lip casts a line of shade onto the mat */
+  .frame:not(.frame-none) .mat {
+    box-shadow: inset 0 0 0 0.12cqh rgba(0, 0, 0, 0.28), inset 0 0.5cqh 1.1cqh rgba(0, 0, 0, 0.3);
   }
   .mat:not(.mat-none) .work {
     /* the bevel where the mat is cut */

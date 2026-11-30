@@ -4,6 +4,8 @@ import Foundation
 /// than pushed (energy totals, a list's entries, a calendar's events, a camera's picture).
 struct HearthAPI: Sendable {
     let base: URL
+    /// Set when this is the built-in demo: answers come from the bundled home, not a server.
+    let demo: DemoHome?
 
     /// Accepts what a person would type: "hearth.local:8787" as well as a full address.
     init?(address: String) {
@@ -13,6 +15,13 @@ struct HearthAPI: Sendable {
         while text.hasSuffix("/") { text.removeLast() }
         guard let url = URL(string: text), url.host != nil else { return nil }
         base = url
+        demo = nil
+    }
+
+    /// The built-in demo home.
+    init(demo: DemoHome) {
+        base = URL(string: "http://demo.hearth")!
+        self.demo = demo
     }
 
     func url(_ path: String, _ query: [String: String] = [:]) -> URL {
@@ -31,6 +40,10 @@ struct HearthAPI: Sendable {
     }
 
     private func get<T: Decodable>(_ type: T.Type, _ path: String, _ query: [String: String] = [:]) async throws -> T {
+        if let demo {
+            guard let data = demo.answer(path, query) else { throw URLError(.fileDoesNotExist) }
+            return try JSONDecoder().decode(T.self, from: data)
+        }
         var request = URLRequest(url: url(path, query))
         request.timeoutInterval = 15
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -52,6 +65,30 @@ struct HearthAPI: Sendable {
     }
     /// Hearth's own weather, when a place has been chosen for it in Settings.
     func weather() async throws -> Entity? { try await get(Entity?.self, "api/weather") }
+
+    func artCollections() async throws -> [ArtCollection] { try await get([ArtCollection].self, "api/art") }
+    func artworks(_ collection: String) async throws -> [Artwork] { try await get([Artwork].self, "api/art", ["collection": collection]) }
+    func entities() async throws -> [NamedEntity] { try await get([NamedEntity].self, "api/entities") }
+
+    /// Change the saved layout. It is read and written whole, as the server holds it, so
+    /// anything this app doesn't know about is kept exactly as it was.
+    func changeLayout(_ change: (inout [String: Any]) -> Void) async throws {
+        if let demo {
+            var layout = demo.layout
+            change(&layout)
+            demo.layout = layout
+            return
+        }
+        let (data, _) = try await URLSession.shared.data(from: url("api/layout"))
+        guard var layout = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw URLError(.cannotParseResponse) }
+        change(&layout)
+        var request = URLRequest(url: url("api/layout"))
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: layout)
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+    }
 
     /// Every camera the home has, whether or not it is on the home face.
     func cameras() async throws -> [NamedEntity] {

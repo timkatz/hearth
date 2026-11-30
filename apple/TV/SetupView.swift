@@ -8,7 +8,7 @@ struct SetupView: View {
 
     var body: some View {
         ZStack {
-            Wallpaper(tint: .named("midnight"))
+            Wallpaper(tint: .named("midnight"), pattern: "aurora").ignoresSafeArea()
             VStack(spacing: 36) {
                 Text("Hearth")
                     .font(.system(size: 96, weight: .bold, design: .rounded))
@@ -28,6 +28,9 @@ struct SetupView: View {
                     }
                 }
                 .disabled(busy || address.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("Try the demo") {
+                    Task { await model.startDemo() }
+                }
                 if let problem = model.problem {
                     Text(problem)
                         .font(.callout)

@@ -272,60 +272,79 @@ struct WeatherTile: View {
 
     var body: some View {
         if let entity {
-            let days = Array((entity.attributes["forecast"]?.array ?? []).dropFirst().prefix(tall ? 5 : 3))
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 18) {
-                    Image(systemName: Format.weatherSymbol(entity.state))
-                        .symbolRenderingMode(.multicolor)
-                        .font(.system(size: 58))
-                    Text(Format.degrees(entity.attributes["temperature"]))
-                        .font(.system(size: 70, weight: .semibold, design: .rounded))
-                    if wide {
-                        Spacer(minLength: 8)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(entity.name).font(.system(size: 27, weight: .bold)).lineLimit(1)
-                            Text(Format.condition(entity.state)).font(.system(size: 24)).opacity(0.75).lineLimit(1)
-                        }
-                    }
-                }
+            Group {
                 if wide && tall {
-                    HStack {
-                        fact("Feels like", Format.degrees(entity.attributes["apparent_temperature"]))
-                        Spacer()
-                        fact("Humidity", entity.attributes["humidity"]?.double.map { "\(Int($0))%" } ?? "--")
-                        Spacer()
-                        fact("Wind", entity.attributes["wind_speed"]?.double.map { "\(Int($0)) \(entity.attributes["wind_speed_unit"]?.string ?? "")" } ?? "--")
+                    // As much as the tile has room for, tried from fullest to barest.
+                    ViewThatFits(in: .vertical) {
+                        large(entity, facts: true, lows: true)
+                        large(entity, facts: true, lows: false)
+                        large(entity, facts: false, lows: false)
+                        header(entity)
                     }
-                    .padding(.vertical, 12)
-                    .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
-                    .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
-                }
-                if wide && tall && !days.isEmpty {
-                    Spacer(minLength: 0)
-                    HStack {
-                        ForEach(Array(days.enumerated()), id: \.offset) { index, day in
-                            if index > 0 { Spacer(minLength: 0) }
-                            VStack(spacing: 6) {
-                                Text(weekday(day["date"]?.string)).font(.system(size: 23, weight: .semibold)).opacity(0.75)
-                                Image(systemName: Format.weatherSymbol(day["condition"]?.string ?? "")).symbolRenderingMode(.multicolor).font(.system(size: 30))
-                                Text(Format.degrees(day["high"])).font(.system(size: 25, weight: .semibold))
-                                Text(Format.degrees(day["low"])).font(.system(size: 23)).opacity(0.65)
-                            }
-                        }
-                    }
+                } else {
+                    header(entity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: wide ? .topLeading : .center)
-            .padding(24)
+            .padding(22)
         } else {
             SimpleTile(symbol: "cloud.sun.fill", title: "Weather", state: "Choose a place in Settings")
         }
     }
 
+    private func header(_ entity: Entity) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: Format.weatherSymbol(entity.state))
+                .symbolRenderingMode(.multicolor)
+                .font(.system(size: 54))
+            Text(Format.degrees(entity.attributes["temperature"]))
+                .font(.system(size: 66, weight: .semibold, design: .rounded))
+            if wide {
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(entity.name).font(.system(size: 26, weight: .bold)).lineLimit(1)
+                    Text(Format.condition(entity.state)).font(.system(size: 23)).opacity(0.75).lineLimit(1)
+                }
+            }
+        }
+    }
+
+    private func large(_ entity: Entity, facts: Bool, lows: Bool) -> some View {
+        let days = Array((entity.attributes["forecast"]?.array ?? []).dropFirst().prefix(5))
+        return VStack(alignment: .leading, spacing: 14) {
+            header(entity)
+            if facts {
+                HStack {
+                    fact("Feels like", Format.degrees(entity.attributes["apparent_temperature"]))
+                    Spacer()
+                    fact("Humidity", entity.attributes["humidity"]?.double.map { "\(Int($0))%" } ?? "--")
+                    Spacer()
+                    fact("Wind", entity.attributes["wind_speed"]?.double.map { "\(Int($0)) \(entity.attributes["wind_speed_unit"]?.string ?? "")" } ?? "--")
+                }
+                .padding(.vertical, 10)
+                .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
+            }
+            if !days.isEmpty {
+                HStack {
+                    ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+                        if index > 0 { Spacer(minLength: 0) }
+                        VStack(spacing: 4) {
+                            Text(weekday(day["date"]?.string)).font(.system(size: 22, weight: .semibold)).opacity(0.75)
+                            Image(systemName: Format.weatherSymbol(day["condition"]?.string ?? "")).symbolRenderingMode(.multicolor).font(.system(size: 28))
+                            Text(Format.degrees(day["high"])).font(.system(size: 24, weight: .semibold))
+                            if lows { Text(Format.degrees(day["low"])).font(.system(size: 22)).opacity(0.65) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private func fact(_ name: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(name).font(.system(size: 22, weight: .semibold)).opacity(0.72)
-            Text(value).font(.system(size: 34, weight: .semibold, design: .rounded))
+            Text(name).font(.system(size: 21, weight: .semibold)).opacity(0.72)
+            Text(value).font(.system(size: 31, weight: .semibold, design: .rounded))
         }
     }
 
@@ -534,11 +553,15 @@ struct CameraPicture: View {
                 Image(uiImage: picture)
                     .resizable()
                     .aspectRatio(contentMode: fill ? .fill : .fit)
+            } else if model.inDemo {
+                // The demo home has no cameras to ask: a stand-in scene.
+                LinearGradient(colors: [Color(hex: 0x4B6E8E), Color(hex: 0x2F4A3A), Color(hex: 0x1D2B22)], startPoint: .top, endPoint: .bottom)
+                Image(systemName: "video.fill").font(.system(size: 54)).foregroundStyle(.white.opacity(0.35))
             }
         }
         .task(id: entityID) {
             while !Task.isCancelled {
-                if let api = model.api, let entityID {
+                if let api = model.api, api.demo == nil, let entityID {
                     let url = api.cameraStill(entityID, tick: Int(Date.now.timeIntervalSince1970 * 10))
                     if let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) { picture = image }
                 }

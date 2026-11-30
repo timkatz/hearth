@@ -15,8 +15,11 @@
 		3AE66947579EF9588500D350 /* RemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4CA48CA32BAB8C06D2E1B4 /* RemoteTests.swift */; };
 		584514EA0892663E5D5C4133 /* HomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB64AB8D37A52D6DC5C51958 /* HomeStore.swift */; };
 		6E2734F76FB030BE98096AAB /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83E5E1F484D47B1E9FFE2630 /* Format.swift */; };
+		72AAEF14CB1838E6C7546C0B /* DemoHome.json in Resources */ = {isa = PBXBuildFile; fileRef = 55D09D2177A4291821326753 /* DemoHome.json */; };
 		7E69EEC694846B16615E2F8E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9A41C0CB1353B34BB5E677 /* Models.swift */; };
+		8B6385345D69256E35285DE4 /* DemoHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05509E1E127123A1663FEB9C /* DemoHome.swift */; };
 		8F47E3891328991E2D69DD65 /* StandbyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A26ADB3A77F3A516E2B4C23 /* StandbyView.swift */; };
+		93287B57EEA5365FF1F93A2A /* BorderTrim.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13CE0B4E24C694BAD8E58D8E /* BorderTrim.swift */; };
 		A01212068E81164A86BC3855 /* HearthAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61DBC78461C9D6A65FCC24F7 /* HearthAPI.swift */; };
 		C38276F2CB24E56651B81C5F /* JSONValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 884E8D1654972B828A3305DE /* JSONValue.swift */; };
 		CB4E822E4EFD24A6517F4723 /* TileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68EB88D15386C81837D32C57 /* TileView.swift */; };
@@ -36,11 +39,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		05509E1E127123A1663FEB9C /* DemoHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoHome.swift; sourceTree = "<group>"; };
 		0A26ADB3A77F3A516E2B4C23 /* StandbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandbyView.swift; sourceTree = "<group>"; };
 		0DA25D8C2734288C3C523B08 /* HearthTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HearthTVApp.swift; sourceTree = "<group>"; };
+		13CE0B4E24C694BAD8E58D8E /* BorderTrim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BorderTrim.swift; sourceTree = "<group>"; };
 		1B4F40BC56F45786B5AAE022 /* HearthTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HearthTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3E4CA48CA32BAB8C06D2E1B4 /* RemoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTests.swift; sourceTree = "<group>"; };
 		4F31930513F6DAE614C46BC4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		55D09D2177A4291821326753 /* DemoHome.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = DemoHome.json; sourceTree = "<group>"; };
 		61DBC78461C9D6A65FCC24F7 /* HearthAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HearthAPI.swift; sourceTree = "<group>"; };
 		68EB88D15386C81837D32C57 /* TileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileView.swift; sourceTree = "<group>"; };
 		83E5E1F484D47B1E9FFE2630 /* Format.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Format.swift; sourceTree = "<group>"; };
@@ -55,7 +61,7 @@
 		CE9A41C0CB1353B34BB5E677 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		E11C15A181398F89B09AAE41 /* HearthTVUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HearthTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F922CD7954DBF97DFEC66C0F /* TileGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileGrid.swift; sourceTree = "<group>"; };
-		"TEMP_8D32BC6C-3DED-4894-9EB8-E4871EB46817" /* Hearth.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Hearth.xcconfig; sourceTree = "<group>"; };
+		"TEMP_D2DD32A7-249E-4897-9382-B6F89B32477B" /* Hearth.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Hearth.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -67,6 +73,15 @@
 				9EAA0983CADC3C29820725D3 /* TVUITests */,
 				98F50AE03A1AFB85C69BC3DE /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		5BC4F75998488DB7353CBF29 /* Demo */ = {
+			isa = PBXGroup;
+			children = (
+				55D09D2177A4291821326753 /* DemoHome.json */,
+				05509E1E127123A1663FEB9C /* DemoHome.swift */,
+			);
+			path = Demo;
 			sourceTree = "<group>";
 		};
 		98F50AE03A1AFB85C69BC3DE /* Products */ = {
@@ -89,12 +104,14 @@
 		CF39EC6AF0BD93B659266F1A /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				13CE0B4E24C694BAD8E58D8E /* BorderTrim.swift */,
 				83E5E1F484D47B1E9FFE2630 /* Format.swift */,
 				61DBC78461C9D6A65FCC24F7 /* HearthAPI.swift */,
 				BB64AB8D37A52D6DC5C51958 /* HomeStore.swift */,
 				884E8D1654972B828A3305DE /* JSONValue.swift */,
 				CE9A41C0CB1353B34BB5E677 /* Models.swift */,
 				C54343F2A89974A2D4B44D29 /* Theme.swift */,
+				5BC4F75998488DB7353CBF29 /* Demo */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -116,10 +133,10 @@
 			path = TV;
 			sourceTree = "<group>";
 		};
-		"TEMP_45B52FB6-88F3-42EF-8C07-951A96DBABAE" /* apple */ = {
+		"TEMP_F8EA2E7A-1D14-49C7-84E9-6AAD00414506" /* apple */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_8D32BC6C-3DED-4894-9EB8-E4871EB46817" /* Hearth.xcconfig */,
+				"TEMP_D2DD32A7-249E-4897-9382-B6F89B32477B" /* Hearth.xcconfig */,
 			);
 			path = apple;
 			sourceTree = "<group>";
@@ -209,6 +226,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2B83176C1064B96390DEEFCA /* Assets.xcassets in Resources */,
+				72AAEF14CB1838E6C7546C0B /* DemoHome.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -219,6 +237,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				93287B57EEA5365FF1F93A2A /* BorderTrim.swift in Sources */,
+				8B6385345D69256E35285DE4 /* DemoHome.swift in Sources */,
 				6E2734F76FB030BE98096AAB /* Format.swift in Sources */,
 				A01212068E81164A86BC3855 /* HearthAPI.swift in Sources */,
 				1E994A3AEBDF68DA4DE82782 /* HearthTVApp.swift in Sources */,
@@ -292,7 +312,7 @@
 		};
 		679453576A5ED1D4896046C7 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_8D32BC6C-3DED-4894-9EB8-E4871EB46817" /* Hearth.xcconfig */;
+			baseConfigurationReference = "TEMP_D2DD32A7-249E-4897-9382-B6F89B32477B" /* Hearth.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -375,7 +395,7 @@
 		};
 		CB0D357C3A4A40A601B7A22F /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_8D32BC6C-3DED-4894-9EB8-E4871EB46817" /* Hearth.xcconfig */;
+			baseConfigurationReference = "TEMP_D2DD32A7-249E-4897-9382-B6F89B32477B" /* Hearth.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

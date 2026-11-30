@@ -6,6 +6,17 @@ Hearth shows a face of glass tiles for the things you control (lights, climate, 
 
 It is a proof of concept. The web app and server work against a real Home Assistant. Voice, the native Apple apps and the Fire tablet shell are not built yet.
 
+![The home face](docs/screenshots/web-home.jpg)
+
+| | |
+| --- | --- |
+| ![Editing: resize grips, remove badges and the edit bar](docs/screenshots/web-edit.jpg) | ![The wallpaper picker](docs/screenshots/web-wallpaper.jpg) |
+| ![The Art standby face, framed](docs/screenshots/web-art.jpg) | ![The Complications standby face](docs/screenshots/web-complications.jpg) |
+| ![Apple TV: the home](docs/screenshots/tv-home.jpg) | ![Apple TV: every camera](docs/screenshots/tv-cameras.jpg) |
+| ![Apple TV: choosing a wallpaper](docs/screenshots/tv-wallpaper.jpg) | ![Apple TV: the Art face](docs/screenshots/tv-art.jpg) |
+
+Every picture here is of the built-in sample home, which is fictional.
+
 ## What works
 
 - **Home face.** A grid of widgets that reflows for tablets, phones held either way, and a folding phone open, closed or half-open.

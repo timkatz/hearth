@@ -1,8 +1,7 @@
 import XCTest
 
 /// Drives the app with the remote, the way a person would, and saves what the screen showed.
-/// Run against a Hearth server serving the sample home on this Mac:
-///   HA_URL= HA_TOKEN= PORT=8788 bun run server/index.ts
+/// It runs in the built-in demo home, so it needs no server and switches nothing real.
 final class RemoteTests: XCTestCase {
     private let remote = XCUIRemote.shared
     private var shots: String { ProcessInfo.processInfo.environment["HEARTH_SHOTS"] ?? NSTemporaryDirectory() }
@@ -22,7 +21,7 @@ final class RemoteTests: XCTestCase {
     @MainActor
     func testWalkTheHome() {
         let app = XCUIApplication()
-        app.launchArguments = ["-hearth.server", "http://localhost:8788"]
+        app.launchArguments = ["-demo"] // the bundled demo home: no server needed
         app.launch()
         sleep(8)
         shot("1-start")
@@ -65,14 +64,35 @@ final class RemoteTests: XCTestCase {
         press(.select)
         sleep(2)
         shot("11-settings")
+        press(.select) // Wallpaper: color and pattern
+        sleep(2)
+        shot("12-wallpaper")
+        press(.menu)
+        sleep(1)
         press(.menu)
         sleep(1)
         press(.left) // Standby
         press(.select)
         sleep(2)
-        shot("12-standby")
-        press(.select)
+        shot("13-standby")
+        press(.right) // the next face
+        sleep(3)
+        shot("14-analog")
+        press(.right) // Art
+        sleep(9)
+        shot("15-art")
+        press(.down) // another painting
+        sleep(6)
+        shot("16-art-next")
+        remote.press(.select, forDuration: 1.0) // hold: standby options
         sleep(2)
-        shot("13-awake")
+        shot("17-standby-options")
+        press(.menu)
+        sleep(1)
+        press(.left, 2) // back to the first face, as it was
+        sleep(2)
+        press(.select) // wake
+        sleep(2)
+        shot("18-awake")
     }
 }

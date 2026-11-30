@@ -69,13 +69,13 @@ struct HomeView: View {
         let cameraPlaces = cameras.indices.map { GridPlace(column: $0 % Self.cameraColumns, row: $0 / Self.cameraColumns, width: 1, height: 1) }
         let places = showingCameras ? cameraPlaces : packed.places
         ZStack(alignment: .top) {
-            Wallpaper(tint: tint, pattern: face.pattern)
+            Wallpaper(tint: tint, pattern: face.pattern).ignoresSafeArea()
             Group {
                 if showingCameras {
                     cameraGrid(places: cameraPlaces, tint: tint)
                         .transition(.opacity)
                 } else {
-                    TileGrid(columns: columns, rows: rows, places: packed.places, spacing: 24) {
+                    TileGrid(columns: columns, rows: rows, places: packed.places, spacing: 32) {
                         ForEach(face.widgets) { widget in
                             TileView(widget: widget, layout: layout, tint: tint, glass: Glass.named(face.glass), focused: hasFocus && cursor == widget.id)
                                 .zIndex(cursor == widget.id ? 1 : 0)
@@ -84,9 +84,9 @@ struct HomeView: View {
                     .transition(.opacity)
                 }
             }
-            .padding(.horizontal, 64)
-            .padding(.top, 118)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 72)
+            .padding(.top, 122)
+            .padding(.bottom, 56)
 
             bar
         }
@@ -119,11 +119,12 @@ struct HomeView: View {
         .fullScreenCover(item: cameraPanel) { panel in
             if case .camera(let id, let title) = panel { CameraSheet(entityID: id, title: title) }
         }
+        .fullScreenCover(isPresented: showingSettings) { SettingsView() }
         .sheet(item: sheetPanel) { panel in
             switch panel {
             case .detail(let widget): DetailSheet(widget: widget, layout: layout)
             case .camera: EmptyView() // shown full screen, below
-            case .settings: SettingsView()
+            case .settings: EmptyView() // shown full screen, below
             }
         }
         .alert(askingTitle, isPresented: isAsking) {
@@ -161,11 +162,21 @@ struct HomeView: View {
         )
     }
 
+    private var showingSettings: Binding<Bool> {
+        Binding(
+            get: {
+                if case .settings = panel { return true }
+                return false
+            },
+            set: { if !$0 { panel = nil } }
+        )
+    }
+
     private var sheetPanel: Binding<Panel?> {
         Binding(
             get: {
-                if case .camera = panel { return nil }
-                return panel
+                if case .detail = panel { return panel }
+                return nil
             },
             set: { if $0 == nil { panel = nil } }
         )
@@ -347,7 +358,9 @@ struct TileChrome<Label: View>: View {
         let shape = RoundedRectangle(cornerRadius: 38, style: .continuous)
         let lift = focused ? 0.12 : 0
         label
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Exactly the cell it was given: content too large for it is cut at the glass's edge,
+            // never allowed to push the tile past its neighbours or off the screen.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .foregroundStyle(lit ? ink : .white)
             .background {
                 if lit {

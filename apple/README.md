@@ -33,7 +33,26 @@ xcodebuild -project Hearth.xcodeproj -scheme HearthTV \
   -destination 'generic/platform=tvOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
+## Demo
+
+Choose **Try the demo** on the setup screen to open a fictional home with no server. Nothing
+real is switched, and changes last until you leave it from Settings. The fixture is
+`Shared/Demo/DemoHome.json`. Launching with `-demo` opens it directly, which is how the UI
+test runs:
+
+```sh
+xcodebuild -project Hearth.xcodeproj -scheme HearthTV \
+  -destination 'platform=tvOS Simulator,name=Apple TV 4K (4th generation)' \
+  CODE_SIGNING_ALLOWED=NO test
+```
+
+The test drives the remote through the home, the cameras, Settings and the standby faces.
+Set `TEST_RUNNER_HEARTH_SHOTS` to a folder to keep a screenshot of each step.
+
 ## On the Apple TV
+
+- A bar across the top leads to Home, Cameras, Standby and Settings. Press up from the top
+  row to reach it.
 
 - Move between tiles with the remote. Press to act: a light toggles, a scene runs, music
   plays or pauses, the vacuum starts or goes home.
@@ -42,10 +61,14 @@ xcodebuild -project Hearth.xcodeproj -scheme HearthTV \
 - After the idle time set in Hearth's Settings, the standby clock appears. Any press
   brings the home back.
 
+- Hold a tile for its card: every control it has, and its readings.
+- Settings changes the wallpaper, glass, grid and tiles, and the standby face and options.
+  Changes are saved to the server, so every screen showing this home follows.
+- In standby, left and right change the face; on the Art face, up and down turn through
+  the paintings. Hold for the standby options.
+
 ## Not built yet
 
-- Editing the layout on the TV (do it in a browser)
-- The standby face gallery; the TV shows one clock
-- Detail views for energy, lists, calendar and cameras
+- Dragging tiles to rearrange them (use Settings, Tiles, or a browser)
+- Most of the web app's standby faces: the TV has Digital, Analog, Art and Night
 - Voice
-- An app icon and Top Shelf image

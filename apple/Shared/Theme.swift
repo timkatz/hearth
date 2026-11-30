@@ -54,7 +54,7 @@ struct Wallpaper: View {
             base
             layer
         }
-        .ignoresSafeArea()
+        .clipped()
     }
 
     @ViewBuilder
@@ -204,5 +204,22 @@ extension Color {
         b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
         let t = CGFloat(amount)
         return Color(red: Double(r1 + (r2 - r1) * t), green: Double(g1 + (g2 - g1) * t), blue: Double(b1 + (b2 - b1) * t))
+    }
+}
+
+/// A wallpaper in miniature: drawn at screen size and scaled down, so its pattern looks as
+/// it will on the wall rather than being cropped to a corner of it.
+struct WallpaperThumbnail: View {
+    let tint: Tint
+    var pattern: String = "plain"
+    let width: CGFloat
+
+    var body: some View {
+        let scale = width / 1920
+        Wallpaper(tint: tint, pattern: pattern)
+            .frame(width: 1920, height: 1080)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: width, height: 1080 * scale, alignment: .topLeading)
+            .clipped()
     }
 }

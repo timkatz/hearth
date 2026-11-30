@@ -37,6 +37,14 @@ final class HomeStore {
         Task { await refreshOwnWeather() }
     }
 
+    /// The demo home: its entities are loaded once, and actions change them here only.
+    func startDemo(_ demo: DemoHome) {
+        stop()
+        api = nil
+        entities = Dictionary(uniqueKeysWithValues: demo.entities.map { ($0.id, $0) })
+        connected = true
+    }
+
     func stop() {
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil

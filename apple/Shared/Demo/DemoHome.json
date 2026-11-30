@@ -1,0 +1,520 @@
+{
+ "layout": {
+  "faces": [
+   {
+    "id": "home",
+    "name": "Home",
+    "tint": "periwinkle",
+    "pattern": "silk",
+    "columns": 6,
+    "rows": 4,
+    "glass": "standard",
+    "widgets": [
+     {
+      "id": "climate",
+      "type": "climate",
+      "col": 1,
+      "row": 1,
+      "w": 2,
+      "h": 2,
+      "entity": "climate.downstairs"
+     },
+     {
+      "id": "clock",
+      "type": "clock",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1
+     },
+     {
+      "id": "living",
+      "type": "light",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "light.living_room"
+     },
+     {
+      "id": "kitchen",
+      "type": "light",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "light.kitchen"
+     },
+     {
+      "id": "bedroom",
+      "type": "light",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "light.bedroom"
+     },
+     {
+      "id": "front-door",
+      "type": "lock",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "lock.front_door"
+     },
+     {
+      "id": "garage",
+      "type": "cover",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "cover.garage_door"
+     },
+     {
+      "id": "media",
+      "type": "media",
+      "col": 1,
+      "row": 1,
+      "w": 2,
+      "h": 1,
+      "entity": "media_player.kitchen"
+     },
+     {
+      "id": "energy",
+      "type": "energy",
+      "col": 1,
+      "row": 1,
+      "w": 2,
+      "h": 2,
+      "entity": "sensor.solar_power",
+      "name": "Solar"
+     },
+     {
+      "id": "groceries",
+      "type": "list",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 2,
+      "entity": "todo.groceries"
+     },
+     {
+      "id": "vacuum",
+      "type": "vacuum",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "vacuum.robot"
+     },
+     {
+      "id": "fan",
+      "type": "fan",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "fan.purifier"
+     },
+     {
+      "id": "morning",
+      "type": "scene",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "scene.morning"
+     },
+     {
+      "id": "calendar",
+      "type": "calendar",
+      "col": 1,
+      "row": 1,
+      "w": 2,
+      "h": 1,
+      "entity": "calendar.family"
+     },
+     {
+      "id": "goodnight",
+      "type": "scene",
+      "col": 1,
+      "row": 1,
+      "w": 1,
+      "h": 1,
+      "entity": "scene.goodnight"
+     }
+    ]
+   }
+  ],
+  "context": {
+   "weather": "weather.home",
+   "sun": "sun.sun",
+   "calendar": "calendar.family",
+   "climate": "climate.downstairs",
+   "solarPower": "sensor.solar_power",
+   "media": "media_player.kitchen",
+   "people": [
+    "person.alex",
+    "person.sam",
+    "person.jo"
+   ],
+   "locks": [
+    "lock.front_door"
+   ],
+   "lights": [
+    "light.living_room",
+    "light.kitchen",
+    "light.bedroom"
+   ]
+  },
+  "clock24": false,
+  "standby": {
+   "active": "digital",
+   "idleSeconds": 60,
+   "hide": [],
+   "art": "vangogh",
+   "faces": {}
+  },
+  "weather": {
+   "name": "Hearthside",
+   "latitude": 0,
+   "longitude": 0,
+   "unit": "F"
+  }
+ },
+ "entities": [
+  {
+   "id": "calendar.family",
+   "state": "off",
+   "name": "Family",
+   "attributes": {}
+  },
+  {
+   "id": "climate.downstairs",
+   "state": "heat",
+   "name": "Downstairs",
+   "attributes": {
+    "temperature": 70,
+    "current_temperature": 69,
+    "hvac_action": "heating",
+    "current_humidity": 41,
+    "hvac_modes": [
+     "off",
+     "heat",
+     "cool",
+     "auto"
+    ]
+   }
+  },
+  {
+   "id": "cover.garage_door",
+   "state": "closed",
+   "name": "Garage",
+   "attributes": {}
+  },
+  {
+   "id": "fan.purifier",
+   "state": "on",
+   "name": "Purifier",
+   "attributes": {
+    "percentage": 40,
+    "preset_modes": [
+     "auto",
+     "manual",
+     "heat"
+    ],
+    "preset_mode": "manual",
+    "oscillating": false
+   }
+  },
+  {
+   "id": "light.bedroom",
+   "state": "off",
+   "name": "Bedroom",
+   "attributes": {}
+  },
+  {
+   "id": "light.kitchen",
+   "state": "on",
+   "name": "Kitchen",
+   "attributes": {
+    "brightness": 255
+   }
+  },
+  {
+   "id": "light.living_room",
+   "state": "on",
+   "name": "Living Room",
+   "attributes": {
+    "brightness": 153
+   }
+  },
+  {
+   "id": "lock.front_door",
+   "state": "locked",
+   "name": "Front Door",
+   "attributes": {}
+  },
+  {
+   "id": "media_player.kitchen",
+   "state": "paused",
+   "name": "Kitchen speaker",
+   "attributes": {
+    "media_title": "Morning Jazz"
+   }
+  },
+  {
+   "id": "scene.goodnight",
+   "state": "unknown",
+   "name": "Goodnight",
+   "attributes": {}
+  },
+  {
+   "id": "scene.morning",
+   "state": "unknown",
+   "name": "Morning",
+   "attributes": {}
+  },
+  {
+   "id": "sensor.solar_power",
+   "state": "3.2",
+   "name": "Solar power",
+   "attributes": {}
+  },
+  {
+   "id": "sun.sun",
+   "state": "above_horizon",
+   "name": "Sun",
+   "attributes": {}
+  },
+  {
+   "id": "todo.groceries",
+   "state": "3",
+   "name": "Groceries",
+   "attributes": {}
+  },
+  {
+   "id": "vacuum.robot",
+   "state": "docked",
+   "name": "Robot",
+   "attributes": {
+    "battery_level": 100
+   }
+  },
+  {
+   "id": "weather.home",
+   "state": "sunny",
+   "name": "Home",
+   "attributes": {
+    "temperature": 54,
+    "temperature_unit": "\u00b0F",
+    "apparent_temperature": 52,
+    "humidity": 61,
+    "wind_speed": 7,
+    "wind_speed_unit": "mph",
+    "high": 61,
+    "low": 47,
+    "forecast": [
+     {
+      "date": "2026-12-01",
+      "condition": "sunny",
+      "high": 61,
+      "low": 47,
+      "rain": 0
+     },
+     {
+      "date": "2026-12-02",
+      "condition": "partlycloudy",
+      "high": 63,
+      "low": 49,
+      "rain": 5
+     },
+     {
+      "date": "2026-12-03",
+      "condition": "cloudy",
+      "high": 58,
+      "low": 48,
+      "rain": 20
+     },
+     {
+      "date": "2026-12-04",
+      "condition": "rainy",
+      "high": 55,
+      "low": 46,
+      "rain": 70
+     },
+     {
+      "date": "2026-12-05",
+      "condition": "rainy",
+      "high": 54,
+      "low": 45,
+      "rain": 60
+     },
+     {
+      "date": "2026-12-06",
+      "condition": "sunny",
+      "high": 60,
+      "low": 46,
+      "rain": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "camera.front_door",
+   "state": "idle",
+   "name": "Front door",
+   "attributes": {}
+  },
+  {
+   "id": "camera.driveway",
+   "state": "idle",
+   "name": "Driveway",
+   "attributes": {}
+  },
+  {
+   "id": "camera.back_garden",
+   "state": "idle",
+   "name": "Back garden",
+   "attributes": {}
+  }
+ ],
+ "lists": {
+  "todo.groceries": [
+   {
+    "id": "1",
+    "title": "Milk",
+    "done": false
+   },
+   {
+    "id": "2",
+    "title": "Eggs",
+    "done": false
+   },
+   {
+    "id": "3",
+    "title": "Tortillas",
+    "done": false
+   },
+   {
+    "id": "4",
+    "title": "Coffee beans",
+    "done": true
+   }
+  ]
+ },
+ "events": {
+  "calendar.family": [
+   {
+    "title": "Dentist",
+    "start": "2026-11-30T22:30:00.000Z",
+    "allDay": false
+   },
+   {
+    "title": "Science camp",
+    "start": "2026-12-06",
+    "allDay": true
+   },
+   {
+    "title": "Dinner with Sam",
+    "start": "2026-12-09",
+    "allDay": true
+   },
+   {
+    "title": "Christmas",
+    "start": "2026-12-25",
+    "allDay": true
+   }
+  ]
+ },
+ "energy": {
+  "solar": 26.2,
+  "gridIn": 5.2,
+  "gridOut": 10.7,
+  "batteryIn": 7.1,
+  "batteryOut": 2.2,
+  "home": 15.8
+ },
+ "art": [
+  {
+   "title": "Sunflowers",
+   "artist": "Vincent van Gogh",
+   "date": "1887",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-41223-001.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436524"
+  },
+  {
+   "title": "Bouquet of Flowers in a Vase",
+   "artist": "Vincent van Gogh",
+   "date": "1890",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT7098.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436525"
+  },
+  {
+   "title": "First Steps, after Millet",
+   "artist": "Vincent van Gogh",
+   "date": "1890",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP124808.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436526"
+  },
+  {
+   "title": "The Flowering Orchard",
+   "artist": "Vincent van Gogh",
+   "date": "1888",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14936-045.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436527"
+  },
+  {
+   "title": "Irises",
+   "artist": "Vincent van Gogh",
+   "date": "1890",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP346474.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436528"
+  },
+  {
+   "title": "L'Arl\u00e9sienne: Madame Joseph-Michel Ginoux (Marie Julien, 1848\u20131911)",
+   "artist": "Vincent van Gogh",
+   "date": "1888\u201389",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1396.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436529"
+  },
+  {
+   "title": "Oleanders",
+   "artist": "Vincent van Gogh",
+   "date": "1888",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1494.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436530"
+  },
+  {
+   "title": "Peasant Woman Cooking by a Fireplace",
+   "artist": "Vincent van Gogh",
+   "date": "1885",
+   "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT2163.jpg",
+   "link": "https://www.metmuseum.org/art/collection/search/436531"
+  }
+ ],
+ "collections": [
+  {
+   "id": "vangogh",
+   "name": "Van Gogh"
+  },
+  {
+   "id": "renaissance",
+   "name": "Renaissance"
+  },
+  {
+   "id": "impressionists",
+   "name": "Impressionists"
+  },
+  {
+   "id": "dutch",
+   "name": "Dutch masters"
+  },
+  {
+   "id": "japan",
+   "name": "Japanese prints"
+  }
+ ]
+}

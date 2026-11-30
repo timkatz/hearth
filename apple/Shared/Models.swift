@@ -69,17 +69,43 @@ struct BoardContext: Decodable, Equatable, Sendable {
     let sun: String?
 }
 
+/// One standby face's own choices.
+struct FaceChoices: Decodable, Equatable, Sendable {
+    let art: String?
+    let options: [String: String]?
+}
+
 struct StandbySettings: Decodable, Equatable, Sendable {
+    let active: String
     let idleSeconds: Int
     let art: String?
+    let faces: [String: FaceChoices]
 
-    enum CodingKeys: String, CodingKey { case idleSeconds, art }
+    enum CodingKeys: String, CodingKey { case active, idleSeconds, art, faces }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        active = try c.decodeIfPresent(String.self, forKey: .active) ?? "digital"
         idleSeconds = try c.decodeIfPresent(Int.self, forKey: .idleSeconds) ?? 0
         art = try c.decodeIfPresent(String.self, forKey: .art)
+        faces = try c.decodeIfPresent([String: FaceChoices].self, forKey: .faces) ?? [:]
     }
+
+    /// The collection the Art face hangs: its own choice, else the one for all faces.
+    var artCollection: String { faces["art"]?.art ?? art ?? "vangogh" }
+}
+
+/// A painting from the museum's public-domain collection.
+struct Artwork: Decodable, Equatable, Sendable {
+    let title: String
+    let artist: String
+    let date: String
+    let image: String
+}
+
+struct ArtCollection: Decodable, Identifiable, Sendable {
+    let id: String
+    let name: String
 }
 
 struct BoardLayout: Decodable, Equatable, Sendable {
