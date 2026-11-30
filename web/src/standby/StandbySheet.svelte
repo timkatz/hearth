@@ -24,7 +24,7 @@
     playing: "Now playing",
     solar: "Solar",
   };
-  const collections = remote<{ id: string; name: string }[]>(() => "/api/art", () => null, 3600_000);
+  const collections = remote<{ id: string; name: string; playlist?: boolean }[]>(() => "/api/art", () => null, 3600_000);
 
   let curating = $state(false);
   let look = $derived(faceLook(face.id));
@@ -182,15 +182,23 @@
       {/if}
 
       {#if tab === "Paintings" && face.art}
+        <!-- Playlists come first: the ones made so far, and the way to make more. -->
         <div class="group">
+          <span class="label">Your playlists</span>
           <div class="segments wrap">
-            {#each collections.data ?? [] as collection (collection.id)}
+            {#each (collections.data ?? []).filter((c) => c.playlist) as collection (collection.id)}
               <button aria-pressed={look.art === collection.id} onclick={() => setFaceOption(face.id, { art: collection.id })}>{collection.name}</button>
             {/each}
+            <button class="curate" onclick={() => (curating = true)}>{(collections.data ?? []).some((c) => c.playlist) ? "Edit playlists…" : "Make a playlist…"}</button>
           </div>
         </div>
         <div class="group">
-          <button class="curate" onclick={() => (curating = true)}>Make and edit playlists…</button>
+          <span class="label">Collections</span>
+          <div class="segments wrap">
+            {#each (collections.data ?? []).filter((c) => !c.playlist) as collection (collection.id)}
+              <button aria-pressed={look.art === collection.id} onclick={() => setFaceOption(face.id, { art: collection.id })}>{collection.name}</button>
+            {/each}
+          </div>
         </div>
       {/if}
 
@@ -412,12 +420,8 @@
     color: var(--ink-2);
     font-size: 1rem;
   }
-  .curate {
-    min-height: 2.875rem;
-    padding: 0 1rem;
-    border-radius: var(--r-control, 0.85rem);
-    background: var(--fill);
-    font-size: 0.9375rem;
-    font-weight: 600;
+  .options .segments .curate {
+    color: var(--accent, #0a84ff);
+    filter: brightness(1.35);
   }
 </style>
