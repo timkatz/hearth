@@ -125,6 +125,9 @@ struct HearthAPI: Sendable {
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
     }
 
+    /// Hearth's own characters for a person's picture: an id and a name each.
+    func originals() async throws -> [ArtCollection] { try await get([ArtCollection].self, "api/profiles/art") }
+
     /// Who uses Hearth and where its screens are. Empty in the demo.
     func people() async throws -> People {
         if demo != nil { return People(people: [], places: []) }

@@ -21,6 +21,13 @@ struct Avatar: View {
                 } placeholder: {
                     Color.clear
                 }
+            } else if let avatar = person.avatar, avatar.hasPrefix("art:"), let api = model.api {
+                // one of Hearth's own characters, drawn by the server
+                AsyncImage(url: api.url("api/profiles/art/\(avatar.dropFirst(4)).png")) { image in
+                    image.resizable().aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Color.clear
+                }
             } else if let character = person.avatar, !character.isEmpty {
                 Text(character).font(.system(size: size * 0.56))
             } else {
@@ -205,10 +212,36 @@ private struct CharacterPicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let person: People.Person
+    @State private var originals: [ArtCollection] = []
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
+                if !originals.isEmpty {
+                    Text("Hearth originals").font(.system(size: 34, weight: .bold))
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(200), spacing: 34), count: 7), alignment: .leading, spacing: 46) {
+                        ForEach(originals) { original in
+                            Button {
+                                Task {
+                                    _ = await model.editPeople(["do": "set-avatar", "person": person.id, "avatar": "art:\(original.id)"])
+                                    dismiss()
+                                }
+                            } label: {
+                                AsyncImage(url: model.api?.url("api/profiles/art/\(original.id).png")) { image in
+                                    image.resizable().aspectRatio(contentMode: .fill)
+                                } placeholder: {
+                                    Color.white.opacity(0.08)
+                                }
+                                .frame(width: 200, height: 200)
+                                .clipShape(Circle())
+                            }
+                            .buttonStyle(.card)
+                            .overlay(alignment: .bottom) { Text(original.name).font(.system(size: 22, weight: .semibold)).offset(y: 34).allowsHitTesting(false) }
+                        }
+                    }
+                    .padding(.bottom, 40)
+                    .focusSection()
+                }
                 ForEach(ProfileScreen.characterSets, id: \.name) { set in
                     Text(set.name).font(.system(size: 34, weight: .bold))
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(160), spacing: 30), count: 9), alignment: .leading, spacing: 34) {
@@ -226,6 +259,7 @@ private struct CharacterPicker: View {
             .padding(60)
         }
         .navigationTitle("\(person.name)'s picture")
+        .task { originals = (try? await model.api?.originals()) ?? [] }
     }
 
     private func choice(_ character: String) -> some View {

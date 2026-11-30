@@ -136,7 +136,7 @@ export function createProfiles(dir: string, baseLayoutPath: () => Promise<string
         case "set-avatar":
           // a character for their picture; choosing one puts any photograph away
           if (!person || !allowed(person)) return { ok: false, error: "locked" };
-          person.avatar = String(action.avatar ?? "").slice(0, 8) || undefined;
+          person.avatar = String(action.avatar ?? "").slice(0, 24) || undefined;
           person.photo = undefined;
           await save();
           return { ok: true };

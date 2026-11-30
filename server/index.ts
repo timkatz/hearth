@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { CHARACTERS, characterSvg } from "../shared/characters";
 import { createProfiles } from "./profiles";
 import { keptImage } from "./artImages";
 import { Hono } from "hono";
@@ -64,6 +66,21 @@ app.post("/api/profiles/unlock", async (c) => {
   const key = await profiles.unlock(String(person ?? ""), String(pin ?? ""));
   return key === null ? c.json({ error: "That PIN isn't right." }, 403) : c.json({ key });
 });
+// Hearth's own characters for a person's picture. A browser draws them itself; the Apple TV
+// asks for each as a picture.
+const drawn = new Map<string, Blob>();
+app.get("/api/profiles/art", (c) => c.json(CHARACTERS.map(({ id, name }) => ({ id, name }))));
+app.get("/api/profiles/art/:file", async (c) => {
+  const character = CHARACTERS.find((item) => `${item.id}.png` === c.req.param("file"));
+  if (!character) return c.text("no such character", 404);
+  let picture = drawn.get(character.id);
+  if (!picture) {
+    picture = new Blob([new Uint8Array(await sharp(Buffer.from(characterSvg(character, 480))).png().toBuffer())], { type: "image/png" });
+    drawn.set(character.id, picture);
+  }
+  return new Response(picture, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+});
+
 // A person's photograph: set from a browser, shown wherever people are chosen between.
 app.get("/api/profiles/photo/:id", async (c) => {
   const file = await profiles.photo(c.req.param("id"));

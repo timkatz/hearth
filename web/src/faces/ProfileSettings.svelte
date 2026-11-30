@@ -2,6 +2,7 @@
   // Profiles in Settings: who this screen is showing, their PIN, the places, and whether
   // this person keeps a separate layout in each.
   import { loadBoard } from "../lib/board.svelte";
+  import { CHARACTERS } from "../../../shared/characters";
   import Avatar from "../lib/Avatar.svelte";
   import PhotoCrop from "./PhotoCrop.svelte";
   import { CHARACTER_SETS, editPeople, profile, uploadPhoto } from "../lib/profile.svelte";
@@ -62,6 +63,14 @@
       <PhotoCrop file={chosen} onuse={usePhoto} oncancel={() => (chosen = null)} />
     {/if}
     {#if choosingPicture}
+      <span class="set">Hearth originals</span>
+      <div class="characters drawn">
+        {#each CHARACTERS as character (character.id)}
+          <button aria-pressed={!me.photo && me.avatar === `art:${character.id}`} aria-label={character.name} title={character.name} onclick={() => act({ do: "set-avatar", person: me!.id, avatar: `art:${character.id}` })}>
+            <svg viewBox="0 0 100 100" aria-hidden="true">{@html character.art}</svg>
+          </button>
+        {/each}
+      </div>
       {#each CHARACTER_SETS as set (set.name)}
         <span class="set">{set.name}</span>
         <div class="characters">
@@ -188,5 +197,19 @@
     margin: 0;
     font-size: 0.8125rem;
     color: var(--label-2, rgba(255, 255, 255, 0.6));
+  }
+  .characters.drawn {
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+    gap: 0.5rem;
+  }
+  .characters.drawn button {
+    padding: 0;
+    overflow: hidden;
+    background: none;
+  }
+  .characters.drawn svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 </style>
