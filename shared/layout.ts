@@ -69,6 +69,10 @@ export const Layout = z.object({
         z.object({
           id: z.string(),
           name: z.string(),
+          // Whether other profiles see it too. `owner` is set by the server on a playlist that
+          // belongs to someone else; such a playlist can be shown but not changed.
+          shared: z.boolean().default(false),
+          owner: z.string().optional(),
           works: z.array(z.object({ title: z.string(), artist: z.string(), date: z.string(), image: z.string(), link: z.string(), ratio: z.number().optional() })),
         }),
       )

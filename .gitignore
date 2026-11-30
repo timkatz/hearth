@@ -38,3 +38,4 @@ layouts/local.json
 
 # paintings fetched for the Art face
 .cache
+layouts/profiles/

@@ -1,3 +1,4 @@
+import { createProfiles } from "./profiles";
 import { keptImage } from "./artImages";
 import { Hono } from "hono";
 import { createBunWebSocket, serveStatic } from "hono/bun";
@@ -8,7 +9,7 @@ import { artworks, COLLECTIONS, everything } from "./art";
 import { createHaSource } from "./ha";
 import { CALENDAR_ID, icloud, icloudChoices, icloudStatus, isIcloud, LIST_PREFIX, superviseIcloud } from "./icloud";
 import { createMockSource } from "./mock";
-import { cacheDir, localLayoutPath, sampleLayoutPath } from "./paths";
+import { cacheDir, localLayoutPath, profilesDir, sampleLayoutPath } from "./paths";
 import type { EntitySource } from "./source";
 import { searchPlaces, WEATHER_ID, weatherFor } from "./weather";
 
@@ -30,15 +31,52 @@ const app = new Hono();
 app.get("/healthz", (c) => c.json({ ok: true, mode: source.mode }));
 const { upgradeWebSocket, websocket } = createBunWebSocket();
 
-app.get("/api/layout", async (c) => c.json(Layout.parse(await Bun.file(await readLayoutPath()).json())));
+// In mock mode edits go to the sample, so the mock keeps working; a live home gets its own file.
+const writeHomeLayout = (layout: Layout) => Bun.write(source.mode === "live" ? localLayoutPath : sampleLayoutPath, JSON.stringify(layout, null, 2) + "\n").then(() => {});
+// The mock home's profiles are kept apart from a real home's.
+const profiles = createProfiles(source.mode === "live" ? profilesDir : join(cacheDir, "mock-profiles"), readLayoutPath, writeHomeLayout);
+
+// The layout for whoever is asking: a person's own, or the home's when no profile is named.
+app.get("/api/layout", async (c) => {
+  try {
+    return c.json(await profiles.read(await profiles.who(c.req.raw.headers)));
+  } catch {
+    return c.json({ error: "locked" }, 401);
+  }
+});
 
 app.put("/api/layout", async (c) => {
   const parsed = Layout.safeParse(await c.req.json());
   if (!parsed.success) return c.json({ error: parsed.error.message }, 400);
-  // In mock mode edits go to the sample, so the mock keeps working; a live home gets its own file.
-  const target = source.mode === "live" ? localLayoutPath : sampleLayoutPath;
-  await Bun.write(target, JSON.stringify(parsed.data, null, 2) + "\n");
-  return c.json(parsed.data);
+  try {
+    const asker = await profiles.who(c.req.raw.headers);
+    await profiles.write(asker, parsed.data);
+    return c.json(await profiles.read(asker));
+  } catch {
+    return c.json({ error: "locked" }, 401);
+  }
+});
+
+// Who uses Hearth and where its screens are. PIN hashes never leave the server.
+app.get("/api/profiles", async (c) => c.json(await profiles.list()));
+app.post("/api/profiles/unlock", async (c) => {
+  const { person, pin } = await c.req.json().catch(() => ({}));
+  const key = await profiles.unlock(String(person ?? ""), String(pin ?? ""));
+  return key === null ? c.json({ error: "That PIN isn't right." }, 403) : c.json({ key });
+});
+// A person's photograph: set from a browser, shown wherever people are chosen between.
+app.get("/api/profiles/photo/:id", async (c) => {
+  const file = await profiles.photo(c.req.param("id"));
+  return file ? new Response(Bun.file(file), { headers: { "content-type": "image/jpeg", "cache-control": "no-cache" } }) : c.text("no photograph", 404);
+});
+app.put("/api/profiles/photo/:id", async (c) => {
+  const image = await c.req.arrayBuffer();
+  if (image.byteLength > 12_000_000) return c.json({ error: "That picture is too large." }, 413);
+  return (await profiles.setPhoto(c.req.param("id"), image, c.req.raw.headers)) ? c.json({ ok: true }) : c.json({ error: "That picture couldn't be used." }, 400);
+});
+app.post("/api/profiles", async (c) => {
+  const result = await profiles.edit(await c.req.json().catch(() => ({})), c.req.raw.headers);
+  return c.json(result, result.ok ? 200 : result.error === "locked" ? 401 : 400);
 });
 
 // Hearth's own weather, when a place has been chosen for it in Settings.
@@ -104,7 +142,8 @@ app.get("/api/camera", async (c) => {
 // Paintings for the Art face: the collections on offer, or the works in one of them.
 app.get("/api/art", async (c) => {
   const collection = c.req.query("collection");
-  const playlists = async () => Layout.parse(await Bun.file(await readLayoutPath()).json()).standby.playlists;
+  // the playlists this screen's profile can see: its own and those shared with it
+  const playlists = async () => (await profiles.read(await profiles.who(c.req.raw.headers).catch(() => null))).standby.playlists;
   if (!collection) {
     return c.json([
       ...(await playlists()).map((list) => ({ id: `playlist:${list.id}`, name: list.name, playlist: true })),
@@ -113,7 +152,7 @@ app.get("/api/art", async (c) => {
     ]);
   }
   if (collection === "all") return c.json(await everything());
-  if (collection.startsWith("playlist:")) return c.json((await playlists()).find((list) => list.id === collection.slice(9))?.works ?? []);
+  if (collection.startsWith("playlist:")) return c.json((await profiles.playlist(collection.slice(9)))?.works ?? []);
   return c.json(await artworks(collection).catch(() => []));
 });
 

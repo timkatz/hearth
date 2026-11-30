@@ -230,4 +230,26 @@ final class RemoteTests: XCTestCase {
         shot("r4-released")
         XCTAssertEqual(app.state, .runningForeground)
     }
+
+    /// Profiles, against a mock Hearth server on this Mac (never a real home). Runs only
+    /// when TEST_RUNNER_HEARTH_MOCK names the server, which must have people to choose from.
+    @MainActor
+    func testProfilesAgainstTheMock() throws {
+        guard let server = ProcessInfo.processInfo.environment["HEARTH_MOCK"] else { throw XCTSkip("no mock server named") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-hearth.server", server, "-forget-profile"]
+        app.launch()
+        sleep(8)
+        shot("u1-who")
+        press(.select) // the first person
+        sleep(4)
+        shot("u2-their-home")
+        press(.up)
+        press(.right, 3)
+        press(.select) // Settings
+        sleep(2)
+        press(.select) // Who and where
+        sleep(2)
+        shot("u3-profile")
+    }
 }

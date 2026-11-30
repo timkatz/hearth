@@ -16,6 +16,18 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !model.inDemo {
+                    Section("Profile") {
+                        NavigationLink {
+                            ProfileScreen()
+                        } label: {
+                            let people = model.people
+                            let who = people?.people.first { $0.id == model.person }?.name ?? "Everyone"
+                            let place = people?.places.first { $0.id == model.place }?.name
+                            LabeledContent("Who and where", value: place.map { "\(who) · \($0)" } ?? who)
+                        }
+                    }
+                }
                 if let face = model.layout?.faces.first {
                     Section("Wallpaper") {
                         NavigationLink {

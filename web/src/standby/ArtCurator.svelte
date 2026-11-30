@@ -33,12 +33,18 @@
   }
   function create() {
     const id = Math.random().toString(36).slice(2, 10);
-    save([...playlists, { id, name: `Playlist ${playlists.length + 1}`, works: [] }]);
+    save([...playlists, { id, name: `Playlist ${playlists.length + 1}`, shared: false, works: [] }]);
     chosen = id;
     if (source === "mine") source = "all";
   }
+  // someone else's shared playlist can be shown here, but only they can change it
+  let theirs = $derived(!!current?.owner);
+  function share(shared: boolean) {
+    if (!current || theirs) return;
+    save(playlists.map((list) => (list.id === current!.id ? { ...list, shared } : list)));
+  }
   function toggle(work: Work) {
-    if (!current) return;
+    if (!current || theirs) return;
     const works = inList.has(work.image) ? current.works.filter((w) => w.image !== work.image) : [...current.works, { title: work.title, artist: work.artist, date: work.date, image: work.image, link: work.link, ratio: work.ratio }];
     save(playlists.map((list) => (list.id === current!.id ? { ...list, works } : list)));
   }
@@ -67,30 +73,37 @@
   <div class="curator">
     <div class="lists">
       {#each playlists as list (list.id)}
-        <button class="chip" aria-pressed={current?.id === list.id} onclick={() => (chosen = list.id)}>{list.name}<i>{list.works.length}</i></button>
+        <button class="chip" aria-pressed={current?.id === list.id} onclick={() => { chosen = list.id; if (list.owner) source = "mine"; }}>{list.name}<i>{list.owner ? `${list.owner} · ` : ""}{list.works.length}</i></button>
       {/each}
       <button class="chip new" onclick={create}>New playlist</button>
     </div>
 
     {#if current}
       <div class="bar">
-        <input aria-label="Playlist name" value={current.name} onchange={(event) => rename(event.currentTarget.value)} />
+        {#if theirs}
+          <p class="theirs">{current.owner}'s playlist. You can show it, but only they can change it.</p>
+        {:else}
+          <input aria-label="Playlist name" value={current.name} onchange={(event) => rename(event.currentTarget.value)} />
+        {/if}
         <button class="act" aria-pressed={showing === `playlist:${current.id}`} disabled={!current.works.length} onclick={() => setFaceOption("art", { art: `playlist:${current!.id}` })}>
           {showing === `playlist:${current.id}` ? "Showing on the Art face" : "Show on the Art face"}
         </button>
-        <button class="act danger" onclick={remove}>{sure ? "Tap again to delete" : "Delete"}</button>
+        {#if !theirs}
+          <button class="act" aria-pressed={current.shared} onclick={() => share(!current!.shared)}>{current.shared ? "Shared with everyone" : "Only mine"}</button>
+          <button class="act danger" onclick={remove}>{sure ? "Tap again to delete" : "Delete"}</button>
+        {/if}
       </div>
 
       <div class="sources">
         <button class="chip" aria-pressed={source === "mine"} onclick={() => (source = "mine")}>In this playlist</button>
         {#each (sources.data ?? []).filter((item) => !item.playlist) as item (item.id)}
-          <button class="chip" aria-pressed={source === item.id} onclick={() => (source = item.id)}>{item.name}</button>
+          <button class="chip" disabled={theirs} aria-pressed={source === item.id} onclick={() => (source = item.id)}>{item.name}</button>
         {/each}
       </div>
 
       <div class="grid">
         {#each shown as work (work.image)}
-          <button class="work" aria-pressed={inList.has(work.image)} aria-label="{work.title} by {work.artist}" onclick={() => toggle(work)}>
+          <button class="work" disabled={theirs} aria-pressed={inList.has(work.image)} aria-label="{work.title} by {work.artist}" onclick={() => toggle(work)}>
             <img loading="lazy" src={thumb(work)} alt="" />
             <span class="mark">{inList.has(work.image) ? "✓" : "+"}</span>
             <span class="name"><b>{work.title}</b>{work.artist}</span>
@@ -255,5 +268,15 @@
     color: var(--label-2, rgba(255, 255, 255, 0.6));
     font-size: 0.95rem;
     padding: 1rem 0;
+  }
+  .theirs {
+    flex: 1 1 12rem;
+    align-self: center;
+    margin: 0;
+    color: var(--label-2, rgba(255, 255, 255, 0.6));
+    font-size: 0.95rem;
+  }
+  .chip:disabled {
+    opacity: 0.4;
   }
 </style>

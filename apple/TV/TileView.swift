@@ -133,8 +133,11 @@ struct ClockTile: View {
                     Text(moment.date.formatted(.dateTime.weekday(.wide)))
                         .font(.system(size: 25, weight: .semibold))
                         .opacity(0.75)
-                    Text(Format.time(moment.date, hour24: model.layout?.clock24 ?? false))
+                    // with a 12-hour clock, which half of the day it is
+                    (Text(Format.time(moment.date, hour24: model.layout?.clock24 ?? false))
                         .font(.system(size: 68, weight: .semibold, design: .rounded))
+                     + Text((model.layout?.clock24 ?? false) ? "" : " " + moment.date.formatted(.dateTime.hour(.defaultDigits(amPM: .abbreviated))).filter { $0.isLetter })
+                        .font(.system(size: 26, weight: .semibold, design: .rounded)))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)

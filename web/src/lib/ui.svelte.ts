@@ -29,4 +29,6 @@ export const ui = $state({
   sheet: sheetFromAddress() as Sheet,
   /** The widget whose detail card is open (?detail=<widget id>). */
   detail: query.get("detail") as string | null,
+  /** How many rows the tiles on the home face fill, as the browser placed them. */
+  rowsNeeded: 0,
 });

@@ -29,7 +29,7 @@
   /* Panels that sit above the home: sheets, cards, the edit bar. Dark frosted glass with a
      hairline, the same everywhere, and one set of fills for the controls on them. */
   /* Nearly opaque on purpose: what is behind a panel tints it but can never be read through it. */
-  --material: rgba(30, 30, 37, 0.93);
+  --material: rgb(30, 30, 37); /* solid: what is behind a panel never shows through it */
   --material-blur: blur(44px) saturate(190%);
   --hairline: rgba(255, 255, 255, 0.13);
   --panel-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 2.5rem 6rem -1rem rgba(0, 0, 0, 0.6), 0 0.6rem 1.6rem rgba(0, 0, 0, 0.3);

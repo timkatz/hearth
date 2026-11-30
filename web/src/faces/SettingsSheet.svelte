@@ -4,6 +4,7 @@
   import { board, saveBoard } from "../lib/board.svelte";
   import { home } from "../lib/home.svelte";
   import IcloudSettings from "./IcloudSettings.svelte";
+  import ProfileSettings from "./ProfileSettings.svelte";
   import WeatherSettings from "./WeatherSettings.svelte";
   import Sheet from "../lib/Sheet.svelte";
   import { ui } from "../lib/ui.svelte";
@@ -16,7 +17,7 @@
     { name: "15 min", seconds: 900 },
   ];
   const COLUMNS = [4, 5, 6, 7];
-  const ROWS = [2, 3, 4, 5];
+  const ROWS = [2, 3, 4, 5, 6];
 
   let layout = $derived(board.layout);
   let face = $derived(layout?.faces[0]);
@@ -36,6 +37,10 @@
 
 <Sheet title="Settings" onclose={() => (ui.sheet = null)}>
   {#if layout && face}
+    <div class="group">
+      <span class="label">Profile</span>
+      <div class="section padded"><ProfileSettings /></div>
+    </div>
     <div class="group">
       <span class="label">Standby</span>
       <div class="section">
@@ -70,10 +75,14 @@
           <span>Rows on screen</span>
           <div class="segments">
             {#each ROWS as n (n)}
-              <button aria-pressed={face.rows === n} onclick={() => change(() => (face!.rows = n))}>{n}</button>
+              <!-- fewer rows than the tiles fill can't be shown: the screen always fits them all -->
+              <button aria-pressed={Math.max(face.rows, ui.rowsNeeded) === n} disabled={n < ui.rowsNeeded} onclick={() => change(() => (face!.rows = n))}>{n}</button>
             {/each}
           </div>
         </div>
+        {#if ui.rowsNeeded > 2}
+          <p class="hint">Your tiles fill {ui.rowsNeeded} rows, and the screen always shows them all. More rows makes every tile shorter; for fewer, remove or shrink some tiles.</p>
+        {/if}
         <div class="item">
           <span>Glass</span>
           <div class="segments">
@@ -195,5 +204,14 @@
     .item .segments {
       flex: none;
     }
+  }
+  .hint {
+    margin: 0;
+    padding: 0 1rem 0.85rem;
+    font-size: 0.875rem;
+    color: var(--label-2, rgba(255, 255, 255, 0.6));
+  }
+  .segments button:disabled {
+    opacity: 0.3;
   }
 </style>

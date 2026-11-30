@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  // first, so every request made from here on says whose layout is meant
+  import { choose, loadPeople, profile } from "./lib/profile.svelte";
+  import ProfilePicker from "./faces/ProfilePicker.svelte";
   import HomeFace from "./faces/HomeFace.svelte";
   import { board, loadBoard, saveBoard } from "./lib/board.svelte";
   import { home } from "./lib/home.svelte";
@@ -23,7 +26,20 @@
   }
 
   onMount(() => watchPosture((next) => (posture = next)));
-  onMount(() => void loadBoard().then(armIdle));
+  onMount(async () => {
+    const known = await loadPeople();
+    await loadBoard();
+    // a profile that is locked on this screen, or gone: back to the home's layout, and ask
+    if (board.error && profile.person) {
+      choose(null);
+      profile.asked = false;
+      board.error = null;
+      await loadBoard();
+    }
+    armIdle();
+    // the first time on a screen, when there are people to choose between, ask who this is
+    if (known?.people.length && !profile.asked) profile.choosing = true;
+  });
 
   function selectStandbyFace(id: string) {
     if (!layout) return;
@@ -64,6 +80,8 @@
 {:else}
   <HomeFace face={layout.faces[0]!} />
 {/if}
+
+{#if profile.choosing}<ProfilePicker />{/if}
 
 {#if layout && !home.connected}
   <div class="offline" role="status">Reconnecting…</div>

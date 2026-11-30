@@ -29,6 +29,7 @@
     if (!grid) return;
     const tracks = getComputedStyle(grid).gridTemplateRows;
     rowsUsed = tracks === "none" ? 0 : tracks.split(" ").length;
+    ui.rowsNeeded = rowsUsed;
     // Tiles are drawn for rows of a comfortable height. When more rows than that must share
     // the screen, each tile's contents are scaled down to suit rather than cut off.
     const row = parseFloat(tracks);

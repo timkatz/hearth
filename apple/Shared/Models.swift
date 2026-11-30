@@ -173,3 +173,23 @@ struct WeatherPlace: Decodable, Equatable, Sendable, Hashable {
     let longitude: Double
     var unit: String?
 }
+
+/// Who uses Hearth, and the places its screens are in.
+struct People: Decodable, Equatable, Sendable {
+    struct Person: Decodable, Equatable, Sendable, Identifiable {
+        let id: String
+        let name: String
+        let locked: Bool
+        /// Places where this person keeps a separate layout.
+        let own: [String]
+        /// A character for their picture, and when their photograph was set, if either.
+        var avatar: String?
+        var photo: Double?
+    }
+    struct Place: Decodable, Equatable, Sendable, Identifiable {
+        let id: String
+        let name: String
+    }
+    let people: [Person]
+    let places: [Place]
+}

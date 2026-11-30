@@ -11,3 +11,5 @@ export const cacheDir = data ? join(data, "cache") : join(root, ".cache");
 export const localLayoutPath = data ? join(data, "layout.json") : join(root, "layouts", "local.json");
 /** The sample layout that matches the built-in mock home. */
 export const sampleLayoutPath = join(root, "layouts", "default.json");
+/** Each person's own layout, and who the people and places are. */
+export const profilesDir = data ? join(data, "profiles") : join(root, "layouts", "profiles");

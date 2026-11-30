@@ -31,6 +31,10 @@ final class AppModel {
     /// painting to start on: `-art-step 3`. For looking at how combinations hang.
     private(set) var artOverride: [String: String] = [:]
     private(set) var artStepOverride = 0
+    /// Who uses Hearth and where its screens are, as the server has them.
+    private(set) var people: People?
+    /// The "Who's this?" screen is up.
+    var choosingProfile = false
     let home = HomeStore()
 
     private var lastActivity = Date.now
@@ -51,6 +55,7 @@ final class AppModel {
         UserDefaults.standard.set(candidate.base.absoluteString, forKey: Self.addressKey)
         api = candidate
         problem = nil
+        await loadPeople()
         await refreshLayout()
         return true
     }
@@ -91,6 +96,15 @@ final class AppModel {
                 if api.demo == nil { home.start(api: api, entities: fresh.entityIDs) }
             }
             problem = nil
+        } catch URLError.userAuthenticationRequired {
+            // this person's profile is locked on this screen: back to the home's, and ask
+            UserDefaults.standard.removeObject(forKey: "hearth.person")
+            applyWho()
+            choosingProfile = true
+            if let (fresh, whole) = try? await api.wholeLayout() {
+                wholeLayout = whole
+                layout = fresh
+            }
         } catch {
             if layout == nil { problem = "The server's layout couldn't be read." }
         }
@@ -150,6 +164,73 @@ final class AppModel {
         standby = false
     }
 
+    // MARK: Profiles
+
+    /// The person whose layout this screen shows; nil is the home's shared one.
+    var person: String? { UserDefaults.standard.string(forKey: "hearth.person") }
+    var place: String? { UserDefaults.standard.string(forKey: "hearth.place") }
+    private var keys: [String: String] { UserDefaults.standard.dictionary(forKey: "hearth.keys") as? [String: String] ?? [:] }
+    func hasKey(for person: String) -> Bool { !(keys[person] ?? "").isEmpty }
+
+    /// Tell the server whose layout is meant from now on.
+    private func applyWho() {
+        api?.who = HearthAPI.Who(person: person, place: place, key: person.flatMap { keys[$0] })
+    }
+
+    /// Learn who there is. The first time on this screen, with people to choose between, ask.
+    func loadPeople() async {
+        applyWho()
+        people = try? await api?.people()
+        if let people {
+            if let person, !people.people.contains(where: { $0.id == person }) { UserDefaults.standard.removeObject(forKey: "hearth.person") }
+            if let place, !people.places.contains(where: { $0.id == place }) { UserDefaults.standard.removeObject(forKey: "hearth.place") }
+            applyWho()
+            if !people.people.isEmpty, !UserDefaults.standard.bool(forKey: "hearth.asked") { choosingProfile = true }
+        }
+    }
+
+    func choose(person: String?) async {
+        UserDefaults.standard.set(person, forKey: "hearth.person")
+        UserDefaults.standard.set(true, forKey: "hearth.asked")
+        applyWho()
+        wholeLayout = nil
+        await refreshLayout()
+    }
+
+    func choose(place: String?) async {
+        UserDefaults.standard.set(place, forKey: "hearth.place")
+        applyWho()
+        wholeLayout = nil
+        await refreshLayout()
+    }
+
+    /// Try a PIN for a person. True when it opened their profile here.
+    func unlock(_ person: String, pin: String) async -> Bool {
+        guard let key = await api?.unlock(person, pin: pin) else { return false }
+        remember(key: key, for: person)
+        return true
+    }
+
+    private func remember(key: String, for person: String) {
+        var all = keys
+        all[person] = key.isEmpty ? nil : key
+        UserDefaults.standard.set(all, forKey: "hearth.keys")
+        applyWho()
+    }
+
+    /// Change who and where; returns an error to show, if any.
+    func editPeople(_ action: [String: Any]) async -> String? {
+        guard let api else { return nil }
+        let (key, error) = await api.editPeople(action)
+        if error == nil, action["do"] as? String == "set-pin", let person = action["person"] as? String { remember(key: key ?? "", for: person) }
+        people = try? await api.people()
+        if error == nil, action["do"] as? String == "place-mode" {
+            wholeLayout = nil
+            await refreshLayout()
+        }
+        return error
+    }
+
     func readArtArguments(_ arguments: [String]) {
         if let index = arguments.firstIndex(of: "-art"), index + 1 < arguments.count {
             for pair in arguments[index + 1].split(separator: ",") {
@@ -182,7 +263,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if let layout = model.layout, let face = layout.faces.first {
-                if !model.standby {
+                if !model.standby && !model.choosingProfile {
                     // Not drawn under standby: a press that wakes the screen can't also flip a light.
                     HomeView(layout: layout, face: face)
                 } else {
@@ -190,6 +271,10 @@ struct RootView: View {
                 }
                 if model.standby {
                     StandbyView(layout: layout)
+                        .transition(.opacity)
+                }
+                if model.choosingProfile {
+                    ProfilePicker()
                         .transition(.opacity)
                 }
             } else if starting || (!model.savedAddress.isEmpty && model.api == nil && model.problem == nil) {
@@ -202,6 +287,8 @@ struct RootView: View {
         .task {
             // -demo opens straight into the demo home, for screenshots and tests.
             let arguments = ProcessInfo.processInfo.arguments
+            // -forget-profile starts as a screen nobody has used: for tests
+            if arguments.contains("-forget-profile") { ["hearth.person", "hearth.place", "hearth.keys", "hearth.asked"].forEach(UserDefaults.standard.removeObject(forKey:)) }
             if arguments.contains("-demo") {
                 await model.startDemo()
                 model.readArtArguments(arguments)

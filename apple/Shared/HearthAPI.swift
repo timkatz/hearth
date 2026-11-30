@@ -6,6 +6,24 @@ struct HearthAPI: Sendable {
     let base: URL
     /// Set when this is the built-in demo: answers come from the bundled home, not a server.
     let demo: DemoHome?
+    /// Whose layout this screen shows, and where the screen is. Sent with every request.
+    var who = Who()
+
+    struct Who: Sendable, Equatable {
+        var person: String?
+        var place: String?
+        var key: String?
+    }
+
+    /// A request to the server, saying whose layout is meant.
+    func request(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        if let person = who.person { request.setValue(person, forHTTPHeaderField: "x-hearth-profile") }
+        if let place = who.place { request.setValue(place, forHTTPHeaderField: "x-hearth-place") }
+        if let key = who.key, !key.isEmpty { request.setValue(key, forHTTPHeaderField: "x-hearth-key") }
+        return request
+    }
 
     /// Accepts what a person would type: "hearth.local:8787" as well as a full address.
     init?(address: String) {
@@ -44,9 +62,8 @@ struct HearthAPI: Sendable {
             guard let data = demo.answer(path, query) else { throw URLError(.fileDoesNotExist) }
             return try JSONDecoder().decode(T.self, from: data)
         }
-        var request = URLRequest(url: url(path, query))
-        request.timeoutInterval = 15
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.shared.data(for: request(url(path, query)))
+        if (response as? HTTPURLResponse)?.statusCode == 401 { throw URLError(.userAuthenticationRequired) }
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -65,9 +82,8 @@ struct HearthAPI: Sendable {
         if let demo {
             data = try JSONSerialization.data(withJSONObject: demo.layout)
         } else {
-            var request = URLRequest(url: url("api/layout"))
-            request.timeoutInterval = 15
-            let (body, response) = try await URLSession.shared.data(for: request)
+            let (body, response) = try await URLSession.shared.data(for: request(url("api/layout")))
+            if (response as? HTTPURLResponse)?.statusCode == 401 { throw URLError(.userAuthenticationRequired) }
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             data = body
         }
@@ -98,15 +114,44 @@ struct HearthAPI: Sendable {
             demo.layout = layout
             return
         }
-        let (data, _) = try await URLSession.shared.data(from: url("api/layout"))
+        let (data, _) = try await URLSession.shared.data(for: request(url("api/layout")))
         guard var layout = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw URLError(.cannotParseResponse) }
         change(&layout)
-        var request = URLRequest(url: url("api/layout"))
+        var request = request(url("api/layout"))
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.httpBody = try JSONSerialization.data(withJSONObject: layout)
         let (_, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+    }
+
+    /// Who uses Hearth and where its screens are. Empty in the demo.
+    func people() async throws -> People {
+        if demo != nil { return People(people: [], places: []) }
+        return try await get(People.self, "api/profiles")
+    }
+
+    /// Try a PIN; the key it gives opens that person's layout from this screen.
+    func unlock(_ person: String, pin: String) async -> String? {
+        struct Answer: Decodable { let key: String }
+        var request = request(url("api/profiles/unlock"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["person": person, "pin": pin])
+        guard let (data, response) = try? await URLSession.shared.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return (try? JSONDecoder().decode(Answer.self, from: data))?.key
+    }
+
+    /// Change who and where. Returns the answer's "key" when a PIN was set, and an error to show.
+    func editPeople(_ action: [String: Any]) async -> (key: String?, error: String?) {
+        var request = request(url("api/profiles"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: action)
+        guard let (data, _) = try? await URLSession.shared.data(for: request), let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return (nil, "The server didn't answer.") }
+        if answer["ok"] as? Bool == true { return (answer["key"] as? String, nil) }
+        let error = answer["error"] as? String
+        return (nil, error == "locked" ? "That profile is locked. Unlock it first." : (error ?? "That didn't work."))
     }
 
     /// Every camera the home has, whether or not it is on the home face.
