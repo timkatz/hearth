@@ -58,6 +58,22 @@ struct HearthAPI: Sendable {
     }
 
     func layout() async throws -> BoardLayout { try await get(BoardLayout.self, "api/layout") }
+
+    /// The layout as the server holds it, every field, beside what this app reads from it.
+    func wholeLayout() async throws -> (board: BoardLayout, whole: [String: Any]) {
+        let data: Data
+        if let demo {
+            data = try JSONSerialization.data(withJSONObject: demo.layout)
+        } else {
+            var request = URLRequest(url: url("api/layout"))
+            request.timeoutInterval = 15
+            let (body, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            data = body
+        }
+        guard let whole = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw URLError(.cannotParseResponse) }
+        return (try JSONDecoder().decode(BoardLayout.self, from: data), whole)
+    }
     func energy() async throws -> EnergyDay { try await get(EnergyDay.self, "api/energy") }
     func list(_ entity: String) async throws -> [ListItem] { try await get([ListItem].self, "api/list", ["entity": entity]) }
     func events(_ entity: String) async throws -> [CalendarEvent] {

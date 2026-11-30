@@ -19,6 +19,10 @@ final class AppModel {
     private(set) var layout: BoardLayout?
     private(set) var problem: String?
     var standby = false
+    /// The layout with every field the server holds, for drawing a change before it is saved.
+    private var wholeLayout: [String: Any]?
+    private var saving: Task<Void, Never>?
+    private var saves = 0
     /// The tile being moved round the grid with the remote, if any.
     var movingTile: String?
     /// A face to show instead of the saved one: `-standby flip` on launch, for looking at a face.
@@ -62,7 +66,8 @@ final class AppModel {
         }
         api = HearthAPI(demo: demo)
         problem = nil
-        if let fresh = try? await api?.layout() {
+        if let (fresh, whole) = try? await api?.wholeLayout() {
+            wholeLayout = whole
             layout = fresh
             home.startDemo(demo)
         }
@@ -79,7 +84,8 @@ final class AppModel {
     func refreshLayout() async {
         guard let api else { return }
         do {
-            let fresh = try await api.layout()
+            let (fresh, whole) = try await api.wholeLayout()
+            wholeLayout = whole
             if fresh != layout {
                 layout = fresh
                 if api.demo == nil { home.start(api: api, entities: fresh.entityIDs) }
@@ -94,9 +100,21 @@ final class AppModel {
     /// picks the change up.
     func edit(_ change: @escaping (inout [String: Any]) -> Void) {
         guard let api else { return }
-        Task {
+        // Draw the change at once, from our own copy of the layout...
+        if var whole = wholeLayout {
+            change(&whole)
+            wholeLayout = whole
+            if let data = try? JSONSerialization.data(withJSONObject: whole), let now = try? JSONDecoder().decode(BoardLayout.self, from: data) { layout = now }
+        }
+        // ...then send it, one change after another so none overtakes the one before, and
+        // read the layout back only when nothing more is waiting to go.
+        saves += 1
+        let earlier = saving
+        saving = Task {
+            await earlier?.value
             try? await api.changeLayout(change)
-            await refreshLayout()
+            saves -= 1
+            if saves == 0 { await refreshLayout() }
         }
     }
 
