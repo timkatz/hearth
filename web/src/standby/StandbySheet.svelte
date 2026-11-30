@@ -2,7 +2,7 @@
   // One standby face's own settings: its color, typeface, what it shows, and (Art) its paintings.
   // Only what that face can actually change is offered.
   import type { Context } from "../../../shared/layout";
-  import { faceLook, setFaceOption } from "../lib/board.svelte";
+  import { board, faceLook, setFaceOption } from "../lib/board.svelte";
   import { clock } from "../lib/clock.svelte";
   import { remote } from "../lib/remote.svelte";
   import Sheet from "../lib/Sheet.svelte";
@@ -27,6 +27,8 @@
   const collections = remote<{ id: string; name: string; playlist?: boolean }[]>(() => "/api/art", () => null, 3600_000);
 
   let curating = $state(false);
+  // straight from the layout, so a playlist made a moment ago is here to choose
+  let playlists = $derived(board.layout?.standby.playlists ?? []);
   let look = $derived(faceLook(face.id));
   let nothing = $derived(!face.color && !face.font && !face.facts?.length && !face.art && !face.slots && !face.choices?.length);
 
@@ -184,12 +186,12 @@
       {#if tab === "Paintings" && face.art}
         <!-- Playlists come first: the ones made so far, and the way to make more. -->
         <div class="group">
-          <span class="label">Your playlists</span>
+          <span class="label">Your playlists{playlists.length ? ": tap one to show it" : ""}</span>
           <div class="segments wrap">
-            {#each (collections.data ?? []).filter((c) => c.playlist) as collection (collection.id)}
-              <button aria-pressed={look.art === collection.id} onclick={() => setFaceOption(face.id, { art: collection.id })}>{collection.name}</button>
+            {#each playlists as list (list.id)}
+              <button aria-pressed={look.art === `playlist:${list.id}`} disabled={!list.works.length} onclick={() => setFaceOption(face.id, { art: `playlist:${list.id}` })}>{list.name}</button>
             {/each}
-            <button class="curate" onclick={() => (curating = true)}>{(collections.data ?? []).some((c) => c.playlist) ? "Edit playlists…" : "Make a playlist…"}</button>
+            <button class="curate" onclick={() => (curating = true)}>{playlists.length ? "Edit playlists…" : "Make a playlist…"}</button>
           </div>
         </div>
         <div class="group">

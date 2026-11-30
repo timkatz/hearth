@@ -39,7 +39,7 @@ struct TileView: View {
     private var content: some View {
         switch widget.type {
         case "clock": ClockTile(style: widget.style ?? "analog")
-        case "climate": ClimateTile(entity: entity, title: title)
+        case "climate": ClimateTile(entity: entity, title: title, style: widget.style ?? "reading", wide: widget.w > 1, tall: widget.h > 1)
         case "energy": EnergyTile(title: widget.name ?? "Energy", tall: widget.h > 1)
         case "weather": WeatherTile(entity: model.home.live(widget.entity ?? layout.context.weather), wide: widget.w > 1, tall: widget.h > 1)
         case "list": ListTile(entityID: widget.entity, title: title, tall: widget.h > 1)
@@ -207,33 +207,117 @@ struct ClockTile: View {
 struct ClimateTile: View {
     let entity: Entity?
     let title: String
+    /// "reading" is the number alone; "dial" draws where it sits in the thermostat's range;
+    /// "both" shows what is set beside what the room reads. As the web app has them.
+    var style = "reading"
+    var wide = true
+    var tall = true
+
+    private var target: Double? { entity?.attributes["temperature"]?.double }
+    private var inside: Double? { entity?.attributes["current_temperature"]?.double }
+    private var shown: Double? { target ?? inside }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(Format.degrees(entity?.attributes["temperature"] ?? entity?.attributes["current_temperature"]).replacingOccurrences(of: "°", with: ""))
-                .font(.system(size: 210, weight: .medium, design: .rounded))
-                .minimumScaleFactor(0.4)
-                .lineLimit(1)
-                .frame(maxHeight: .infinity)
-            HStack {
-                Image(systemName: "chevron.down").font(.system(size: 30, weight: .bold))
-                Spacer()
-                VStack(spacing: 2) {
-                    Text(title).font(.system(size: 28, weight: .bold)).lineLimit(1)
-                    Text(detail).font(.system(size: 25)).opacity(0.75).lineLimit(1)
+        Group {
+            if wide && tall {
+                // Large: the reading above; below it the arrows either side of the name.
+                VStack(spacing: 0) {
+                    reading(210).frame(maxHeight: .infinity)
+                    HStack {
+                        arrow("chevron.down")
+                        Spacer()
+                        label(.center)
+                        Spacer()
+                        arrow("chevron.up")
+                    }
                 }
-                Spacer()
-                Image(systemName: "chevron.up").font(.system(size: 30, weight: .bold))
+                .padding(.horizontal, 30)
+                .padding(.vertical, 26)
+            } else if wide {
+                // Wide: the reading on the left, the name beside it, the arrows at the end.
+                HStack(spacing: 24) {
+                    reading(110).frame(maxHeight: .infinity)
+                    label(.leading)
+                    Spacer(minLength: 0)
+                    arrow("chevron.down")
+                    arrow("chevron.up")
+                }
+                .padding(.horizontal, 30)
+                .padding(.vertical, 16)
+            } else if tall {
+                // Tall: the reading, the name, then the arrows side by side.
+                VStack(spacing: 12) {
+                    reading(150).frame(maxHeight: .infinity)
+                    label(.center)
+                    HStack(spacing: 60) {
+                        arrow("chevron.down")
+                        arrow("chevron.up")
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 24)
+            } else {
+                // Small: the reading and its name. The arrows are on its card.
+                VStack(spacing: 4) {
+                    reading(96).frame(maxHeight: .infinity)
+                    label(.center)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 16)
             }
         }
-        .padding(.horizontal, 30)
-        .padding(.vertical, 26)
+    }
+
+    private func arrow(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 30, weight: .bold)).opacity(target == nil ? 0.35 : 1)
+    }
+
+    private func label(_ alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(title).font(.system(size: wide || tall ? 28 : 24, weight: .bold)).lineLimit(1)
+            Text(style == "both" && target != nil ? detail.components(separatedBy: " · ")[0] : detail)
+                .font(.system(size: wide || tall ? 25 : 21)).opacity(0.75).lineLimit(1)
+        }
+        .minimumScaleFactor(0.7)
+    }
+
+    @ViewBuilder
+    private func reading(_ size: CGFloat) -> some View {
+        let number = Text(shown.map { "\(Int($0.rounded()))" } ?? "--")
+        switch style {
+        case "dial":
+            // three quarters of a circle, open at the bottom, filled to where the reading sits
+            let low = entity?.attributes["min_temp"]?.double ?? 50
+            let high = entity?.attributes["max_temp"]?.double ?? 90
+            let share = shown.map { high > low ? min(1, max(0, ($0 - low) / (high - low))) : 0 } ?? 0
+            let action = entity?.attributes["hvac_action"]?.string
+            let color: Color = action == "heating" ? Color(hex: 0xFF9F0A) : action == "cooling" ? Color(hex: 0x64D2FF) : .primary
+            let width = max(8, size * 0.075)
+            ZStack {
+                Circle().trim(from: 0, to: 0.75).stroke(.primary.opacity(0.22), style: StrokeStyle(lineWidth: width, lineCap: .round))
+                Circle().trim(from: 0, to: 0.75 * share).stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
+            }
+            .rotationEffect(.degrees(135))
+            .aspectRatio(1, contentMode: .fit)
+            .padding(width / 2)
+            .overlay(number.font(.system(size: size * 0.55, weight: .medium, design: .rounded)).minimumScaleFactor(0.3).lineLimit(1).padding(size * 0.16))
+        case "both" where target != nil && inside != nil && (wide || tall):
+            HStack(alignment: .center, spacing: 26) {
+                number.font(.system(size: size, weight: .medium, design: .rounded)).minimumScaleFactor(0.4).lineLimit(1)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(Int((inside ?? 0).rounded()))°").font(.system(size: size * 0.3, weight: .semibold, design: .rounded))
+                    Text("inside").font(.system(size: max(20, size * 0.13))).opacity(0.75)
+                }
+            }
+        default:
+            number.font(.system(size: size, weight: .medium, design: .rounded)).minimumScaleFactor(0.4).lineLimit(1)
+        }
     }
 
     private var detail: String {
         guard let entity else { return "Unavailable" }
         let action = entity.attributes["hvac_action"]?.string ?? entity.state
-        let inside = entity.attributes["current_temperature"]?.double.map { " · \(Int($0.rounded()))° inside" } ?? ""
+        let inside = target != nil ? (self.inside.map { " · \(Int($0.rounded()))° inside" } ?? "") : ""
         return Format.condition(action) + inside
     }
 }

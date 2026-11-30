@@ -317,6 +317,9 @@ struct TileEditor: View {
                     let parts = value.split(separator: "x").compactMap { Int($0) }
                     if parts.count == 2 { change { $0["w"] = parts[0]; $0["h"] = parts[1] } }
                 }), options: [("1x1", "Small")] + [("2x1", "Wide")] + [("1x2", "Tall")] + [("2x2", "Large")] + [("3x1", "Extra wide")] + [("3x2", "Extra large")])
+                if widget.type == "climate" {
+                    Choice("Style", selection: Binding(get: { widget.style ?? "reading" }, set: { value in change { $0["style"] = value } }), options: [("reading", "Reading")] + [("dial", "Dial")] + [("both", "Set and inside")])
+                }
                 if widget.type == "clock" {
                     Choice("Style", selection: Binding(get: { widget.style ?? "analog" }, set: { value in change { $0["style"] = value } }), options: [("analog", "Analog")] + [("numerals", "Numerals")] + [("digital", "Digital")] + [("date", "Date")])
                 }
