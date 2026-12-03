@@ -120,3 +120,7 @@ bun run check    # type check, including Svelte components
 - Native iOS and macOS apps (the Apple TV app has begun, in `apple/`), and the Android shell for Fire tablets
 - Per-face fonts and widget slots on standby faces
 - A sign-in for Hearth itself
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
