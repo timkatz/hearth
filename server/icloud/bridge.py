@@ -52,11 +52,10 @@ def signed_in() -> bool:
 
 
 def masked(email: str | None) -> str | None:
-    """k•••@gmail.com: enough to recognise the account without displaying it in full."""
+    """•••@icloud.com: says which service the account is with, and nothing of the name."""
     if not email or "@" not in email:
         return email
-    name, domain = email.split("@", 1)
-    return f"{name[:1]}•••@{domain}"
+    return "•••@" + email.split("@", 1)[1]
 
 
 def status() -> dict:
