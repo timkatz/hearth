@@ -33,6 +33,13 @@ the same record.
 - The Apple TV UI tests (`apple/TVUITests`) drive the remote through the demo home and
   can save a screenshot of each step. A screen that was not looked at is not checked.
 
+## Building the Apple apps
+
+The maintainer's Apple builds, signed or not, run on one designated build Mac, never on a
+laptop. Its name is in the maintainer's private instructions; ask if you don't have it, and
+don't write it in this public repository. Over SSH its login keychain is locked, so run
+signed builds from its logged-in desktop session. See `apple/README.md` for the commands.
+
 ## Conventions
 
 - Tiles measure themselves against their own cell (container queries on `.inner`), never
